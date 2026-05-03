@@ -4,7 +4,6 @@
 {
   imports =
     [ # Include the results of the hardware scan.
-      <nixos-hardware/system76>
       ./hardware-configuration.nix
     ];
 
@@ -13,7 +12,7 @@
   boot.loader.efi.canTouchEfiVariables = true;
 
   # Use latest kernel.
-  boot.kernelPackages = pkgs.linuxPackages_6_12;
+  boot.kernelPackages = pkgs.linuxPackages_zen;
 
   networking.hostName = "nixos"; # Define your hostname.
   # networking.wireless.enable = true;  # Enables wireless support via wpa_supplicant.
@@ -93,7 +92,7 @@
 
       # Gaming
       mangohud
-      protonup
+      protonup-ng
     ];
   };
 
@@ -115,7 +114,8 @@
   };
 
   # === WIP Gnome ===
-  services.xserver.displayManager.gdm.enable = true;
+  services.displayManager.gdm.enable = true;
+
 
   services.printing.enable = true;
 
@@ -158,7 +158,6 @@
     enable = true;
     lfs.enable = true;
   };
-  programs.ssh.startAgent = true;
 
   programs.fish.enable = true;
   users.users.konradkon.shell = pkgs.fish;
