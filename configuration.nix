@@ -1,4 +1,4 @@
-{ config, modulesPath, pkgs, ... }:
+{ config, lib, modulesPath, pkgs, ... }:
 
 {
   # Use the firmware defaults so Nix can evaluate a fresh clone before the hardware scan.
@@ -166,7 +166,8 @@
   hardware.nvidia = {
     modesetting.enable = true;
     powerManagement.enable = false;
-    powerManagement.finegrained = false;
+    # Let the NVIDIA GPU sleep between jobs while the laptop stays awake.
+    powerManagement.finegrained = true;
     open = true;
     nvidiaSettings = true;
     package = config.boot.kernelPackages.nvidiaPackages.latest;
@@ -180,6 +181,13 @@
       intelBusId = "PCI:0:2:0";
       nvidiaBusId = "PCI:1:0:0";
     };
+  };
+
+  # With the NVIDIA driver loaded, system76-power reads this file to detect hybrid mode.
+  environment.etc."prime-discrete" = lib.mkIf (
+    config.hardware.system76.power-daemon.enable && config.hardware.nvidia.prime.offload.enable
+  ) {
+    text = "on-demand\n";
   };
 
   system.stateVersion = "26.11";

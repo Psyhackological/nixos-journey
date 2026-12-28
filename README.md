@@ -1,6 +1,6 @@
 # NixOS Journey
 
-[Install from USB](#1-boot-the-minimal-usb) · [Rebuild](#rebuild-safely) · [Roll back](#roll-back-a-change) · [Disk layout](#disk-layout)
+[Install from USB](#1-boot-the-minimal-usb) · [Rebuild](#rebuild-safely) · [Power and graphics](#power-and-graphics) · [Roll back](#roll-back-a-change) · [Disk layout](#disk-layout)
 
 My System76 laptop has Intel and NVIDIA graphics. This flake sets up NixOS 26.11
 with COSMIC, Limine and encrypted Btrfs.
@@ -97,6 +97,33 @@ sudo nixos-rebuild switch --flake /etc/nixos#nixos
 
 Rebuilding leaves your partitions alone. If you also want to update the pinned
 inputs, run `sudo nix flake update` in `/etc/nixos` before rebuilding.
+
+## Power and graphics
+
+Run `system76-power profile` to check the current [power profile](https://github.com/pop-os/system76-power#power-profiles).
+You can switch profiles without rebooting.
+
+| What you want | Command |
+| --- | --- |
+| Longer battery life | `system76-power profile battery` |
+| Everyday use | `system76-power profile balanced` |
+| Maximum performance | `system76-power profile performance` |
+
+Battery mode can dim the screen and turn off the keyboard backlight.
+
+NixOS sets up [hybrid graphics](https://github.com/pop-os/system76-power#hybrid).
+Intel runs the desktop. To use NVIDIA for one app, run `nvidia-offload blender`,
+replacing `blender` with the app's command. Run `system76-power graphics` to check
+for `hybrid`.
+
+On [supported laptops](https://download.nvidia.com/XFree86/Linux-x86_64/620.73.04/README/dynamicpowermanagement.html),
+the NVIDIA GPU can sleep when idle. After a rebuild that changes the driver
+settings, reboot once. Close apps using NVIDIA, unplug any displays connected
+to it and wait a few seconds. The command below should print `suspended`.
+
+```sh
+cat /sys/bus/pci/devices/0000:01:00.0/power/runtime_status
+```
 
 ## Roll back a change
 
