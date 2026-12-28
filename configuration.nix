@@ -59,6 +59,36 @@
   services.printing.enable = true;
   services.btrfs.autoScrub.enable = true;
 
+  # Snapper needs a .snapshots subvolume inside each subvolume it tracks.
+  systemd.tmpfiles.rules = [
+    "v /.snapshots 0700 root root -"
+    "v /home/.snapshots 0700 root root -"
+  ];
+
+  services.snapper = {
+    snapshotInterval = "hourly";
+    persistentTimer = true;
+    cleanupInterval = "1h";
+
+    configs =
+      let
+        timeline = subvolume: {
+          SUBVOLUME = subvolume;
+          TIMELINE_CREATE = true;
+          TIMELINE_CLEANUP = true;
+          TIMELINE_LIMIT_HOURLY = 12;
+          TIMELINE_LIMIT_DAILY = 7;
+          TIMELINE_LIMIT_WEEKLY = 4;
+          TIMELINE_LIMIT_MONTHLY = 0;
+          TIMELINE_LIMIT_YEARLY = 0;
+        };
+      in
+      {
+        root = timeline "/";
+        home = timeline "/home";
+      };
+  };
+
   home-manager = {
     useGlobalPkgs = true;
     useUserPackages = true;

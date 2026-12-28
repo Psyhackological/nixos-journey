@@ -1,6 +1,6 @@
 # NixOS Journey
 
-[Install from USB](#1-boot-the-minimal-usb) · [Niri and Waybar](#niri-and-waybar) · [Rebuild](#rebuild-safely) · [Power and graphics](#power-and-graphics) · [Roll back](#roll-back-a-change) · [Disk layout](#disk-layout)
+[Install from USB](#1-boot-the-minimal-usb) · [Niri and Waybar](#niri-and-waybar) · [Rebuild](#rebuild-safely) · [Power and graphics](#power-and-graphics) · [Roll back](#roll-back-a-change) · [Snapshots](#btrfs-snapshots) · [Disk layout](#disk-layout)
 
 My System76 laptop has Intel and NVIDIA graphics. This flake sets up NixOS 26.11
 with Limine and encrypted Btrfs. Choose COSMIC or Niri at login.
@@ -157,14 +157,41 @@ cat /sys/bus/pci/devices/0000:01:00.0/power/runtime_status
 | --- | --- |
 | The new system won't boot | Open **NixOS generations** in Limine and pick the last version that worked. |
 | I want to undo the last switch | Run `sudo nixos-rebuild switch --rollback`. Revert the edit in your configuration before the next rebuild. |
-| I lost a file in `/home` | Restore the file from a backup or a snapshot of `@home`. Switching generations won't bring it back. |
+| I lost a file in `/home` | [Recover it from a snapshot](#btrfs-snapshots) or use your external backup. Switching generations won't bring it back. |
 
 [NixOS adds up to 10 generations to Limine](https://github.com/NixOS/nixpkgs/blob/nixos-26.11/nixos/modules/system/boot/loader/limine/limine-install.py).
 Weekly garbage collection can remove generations older than 35 days.
 
-Limine won't list Btrfs snapshots automatically. You can take snapshots by hand
-with the included `btrfs` tool or schedule them with
-[Snapper](https://github.com/NixOS/nixpkgs/blob/nixos-26.11/nixos/modules/services/misc/snapper.nix).
+## Btrfs snapshots
+
+[Snapper](https://manpages.opensuse.org/Tumbleweed/snapper/snapper-configs.5.en.html)
+takes separate snapshots of `/` and `/home` every hour. If the laptop was off
+when a snapshot was due, Snapper takes one at the next boot.
+
+Hourly cleanup keeps **12 hourly, 7 daily and 4 weekly** snapshots per
+subvolume. A single snapshot can count toward several limits.
+
+After a [rebuild](#rebuild-safely), check the timers and list the snapshots.
+
+```sh
+systemctl list-timers 'snapper-*'
+sudo snapper -c root list
+sudo snapper -c home list
+```
+
+To take the first pair right away, run `sudo systemctl start --wait snapper-timeline.service`.
+
+**Recover a file** by replacing `42` with the snapshot number from the `home`
+list and `Documents/notes.txt` with the path you need. This copies the file
+under a new name so you can compare versions.
+
+```sh
+sudo cp -ip /home/.snapshots/42/snapshot/konradkon/Documents/notes.txt ~/notes.recovered.txt
+```
+
+Snapshots stay on the same encrypted drive and don't appear in Limine.
+They can keep deleted files on disk until cleanup. Check free space with
+`sudo btrfs filesystem usage /` and keep an external backup in case the drive fails.
 
 ## Disk layout
 
@@ -172,7 +199,7 @@ with the included `btrfs` tool or schedule them with
 - Disko gives **90% of the whole disk** to the LUKS2 partition `cryptroot`, rounded down to the nearest MiB. The initrd unlocks it at boot.
 - The EFI partition, GPT headers and alignment gaps come out of the remaining 10%. Disko leaves the rest unallocated.
 
-All four subvolumes share one Zstd-compressed Btrfs filesystem.
+The four mounted subvolumes share one Zstd-compressed Btrfs filesystem.
 
 | Subvolume | Mount | Contents |
 | --- | --- | --- |
@@ -182,9 +209,8 @@ All four subvolumes share one Zstd-compressed Btrfs filesystem.
 | `@log` | `/var/log` | Logs |
 
 A [snapshot of `@`](https://btrfs.readthedocs.io/en/latest/Subvolumes.html) leaves
-out the other three subvolumes. Take a separate snapshot of your home directory
-if you want to include your personal files.
+out the other three subvolumes. Snapper covers `@home` separately and skips
+`@nix` and `@log`.
 
 One [monthly scrub](https://btrfs.readthedocs.io/en/latest/Scrub.html) checks all
-four subvolumes. Run `sudo btrfs scrub status /` to see the last result.
-Btrfs needs a good copy to repair damaged data, so keep a backup on another device.
+subvolumes and snapshots. Run `sudo btrfs scrub status /` to see the last result.
