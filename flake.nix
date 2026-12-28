@@ -4,6 +4,7 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
     nixos-hardware.url = "github:NixOS/nixos-hardware/master";
+    nixos-hardware.inputs.nixpkgs.follows = "nixpkgs";
     disko.url = "github:nix-community/disko/latest";
     disko.inputs.nixpkgs.follows = "nixpkgs";
   };
@@ -14,6 +15,7 @@
 
       modules = [
         nixos-hardware.nixosModules.system76
+        nixos-hardware.nixosModules.common-cpu-intel-cpu-only
         disko.nixosModules.disko
         ./disko.nix
         ./configuration.nix

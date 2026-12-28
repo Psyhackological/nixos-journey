@@ -1,7 +1,12 @@
-{ config, pkgs, ... }:
+{ config, modulesPath, pkgs, ... }:
 
 {
-  imports = [ ./hardware-configuration.nix ];
+  # A fresh checkout can be evaluated before scanning the target laptop.
+  imports =
+    if builtins.pathExists ./hardware-configuration.nix then
+      [ ./hardware-configuration.nix ]
+    else
+      [ (modulesPath + "/installer/scan/not-detected.nix") ];
 
   boot = {
     kernelPackages = pkgs.linuxPackages_zen;
@@ -51,6 +56,7 @@
   services.desktopManager.cosmic.enable = true;
   services.displayManager.cosmic-greeter.enable = true;
   services.printing.enable = true;
+  services.btrfs.autoScrub.enable = true;
 
   users.users.konradkon = {
     isNormalUser = true;
@@ -63,7 +69,7 @@
       neovim
       helix
       calibre
-      libreoffice-fresh
+      libreoffice-stable
       signal-desktop
       alacritty
       kitty

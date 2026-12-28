@@ -6,6 +6,12 @@
     content = {
       type = "gpt";
 
+      # Disko's only GPT percentage is 100%. Give sgdisk a length in MiB.
+      preCreateHook = ''
+        diskBytes=$(blockdev --getsize64 "$device")
+        rootSize="$((diskBytes * 90 / 100 / 1024 / 1024))M"
+      '';
+
       partitions = {
         ESP = {
           priority = 100;
@@ -22,11 +28,13 @@
 
         root = {
           priority = 200;
-          size = "838G";
+          end = "+$rootSize";
+          type = "8309"; # Linux LUKS
 
           content = {
             type = "luks";
             name = "cryptroot";
+            extraFormatArgs = [ "--type" "luks2" ];
 
             content = {
               type = "btrfs";
