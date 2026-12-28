@@ -102,6 +102,13 @@ and sets `DISPLAY` for you.
 | Super + Alt + L | Lock the screen |
 | Super + Shift + / | Show the shortcut list |
 
+**Niri locks before suspend and after 10 minutes of inactivity.** Unlock with
+your login password. Waybar's eye icon pauses idle locking for presentations.
+The screen still locks before suspend.
+
+To change the delay, edit `timeout = 600;` in [home.nix](home.nix). The value
+is in seconds. COSMIC uses its own lock settings.
+
 [Home Manager](home.nix) sets up the desktop for `konradkon`. Edit the
 [Niri shortcuts](.config/niri/config.kdl), [Waybar modules](.config/waybar/config.jsonc)
 or [power menu](.config/waybar/power_menu.xml) in `/etc/nixos`. Home Manager

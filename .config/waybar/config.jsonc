@@ -197,7 +197,8 @@
         "menu-file": "$HOME/.config/waybar/power_menu.xml",
         "menu-actions": {
             "lock": "swaylock",
-            "suspend": "swaylock -f && systemctl suspend",
+            // Swayidle locks before suspend. Lock here if the service isn't running.
+            "suspend": "(systemctl --user is-active --quiet swayidle.service || swaylock -f) && systemctl suspend",
             "reboot": "systemctl reboot",
             "shutdown": "systemctl poweroff"
         }

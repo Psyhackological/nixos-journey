@@ -1,4 +1,4 @@
-{ lib, osConfig, pkgs, ... }:
+{ config, lib, osConfig, pkgs, ... }:
 
 {
   home.stateVersion = "26.11";
@@ -22,6 +22,26 @@
 
   programs.fuzzel.enable = true;
   programs.swaylock.enable = true;
+
+  services.swayidle =
+    let
+      lock = "${lib.getExe config.programs.swaylock.package} -f";
+    in
+    {
+      enable = true;
+      systemdTargets = [ "niri.service" ];
+
+      # Wait for swaylock to lock the screen before letting the laptop sleep.
+      extraArgs = [ "-w" ];
+      events.before-sleep = lock;
+      events.lock = lock;
+      timeouts = [
+        {
+          timeout = 600;
+          command = lock;
+        }
+      ];
+    };
 
   # Niri starts Waybar. Keep it out of the COSMIC session.
   programs.waybar.enable = true;
