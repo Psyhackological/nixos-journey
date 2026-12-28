@@ -9,13 +9,21 @@
     home-manager.inputs.nixpkgs.follows = "nixpkgs";
     disko.url = "github:nix-community/disko/latest";
     disko.inputs.nixpkgs.follows = "nixpkgs";
+    # Keep the kernel's own Nixpkgs pin so it matches the prebuilt packages.
+    nix-cachyos-kernel.url = "github:xddxdd/nix-cachyos-kernel/release";
   };
 
-  outputs = { nixpkgs, nixos-hardware, home-manager, disko, ... }: {
+  nixConfig = {
+    extra-substituters = [ "https://cache.lantian.pub/lantian" ];
+    extra-trusted-public-keys = [ "lantian:WVGO7vsRMSEN+h7Lp7kv6SAmrkEXgUGbbXm7jMDjBuQ=" ];
+  };
+
+  outputs = { nixpkgs, nixos-hardware, home-manager, disko, nix-cachyos-kernel, ... }: {
     nixosConfigurations.nixos = nixpkgs.lib.nixosSystem {
       system = "x86_64-linux";
 
       modules = [
+        { nixpkgs.overlays = [ nix-cachyos-kernel.overlays.pinned ]; }
         nixos-hardware.nixosModules.system76
         nixos-hardware.nixosModules.common-cpu-intel-cpu-only
         disko.nixosModules.disko
