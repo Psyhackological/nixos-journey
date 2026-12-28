@@ -1,7 +1,7 @@
 { config, modulesPath, pkgs, ... }:
 
 {
-  # A fresh checkout can be evaluated before scanning the target laptop.
+  # Use the firmware defaults so Nix can evaluate a fresh clone before the hardware scan.
   imports =
     if builtins.pathExists ./hardware-configuration.nix then
       [ ./hardware-configuration.nix ]

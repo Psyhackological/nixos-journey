@@ -1,31 +1,40 @@
 # NixOS Journey
 
-**[Install from USB](#1-boot-the-minimal-usb)** · [Rebuild](#rebuild-safely) · [Roll back](#roll-back-a-change) · [Disk layout](#disk-layout)
+[Install from USB](#1-boot-the-minimal-usb) · [Rebuild](#rebuild-safely) · [Roll back](#roll-back-a-change) · [Disk layout](#disk-layout)
 
-NixOS 26.11 with COSMIC, Limine and encrypted Btrfs on my Intel/NVIDIA System76 laptop.
+My System76 laptop has Intel and NVIDIA graphics. This flake sets up NixOS 26.11
+with COSMIC, Limine and encrypted Btrfs.
 
 ## 1. Boot the minimal USB
 
-Use the [NixOS minimal x86_64 ISO](https://nixos.org/download/). Boot in **UEFI mode**
-with Secure Boot off. Plug in the charger. Allow about 5 minutes for setup and
-30–90 minutes for installation, depending on download speed.
-
 > [!WARNING]
-> Back up the entire drive to another device first. This guide is for a fresh install.
+> This is a fresh install. Back up the entire drive to another device before you start.
+
+Plug in the charger and boot the [NixOS minimal x86_64 ISO](https://nixos.org/download/)
+in **UEFI mode** with Secure Boot off.
+
+Allow about 5 minutes for setup. The install takes roughly 30–90 minutes,
+depending on your download speed.
 
 ## 2. Get online
 
-Ethernet with DHCP should connect automatically. For Wi-Fi, run `nmtui` and
-choose **Activate a connection**, select the network, enter its password and quit.
+The [minimal installer](https://nixos.org/manual/nixos/stable/) includes NetworkManager
+and Git. Ethernet should connect automatically if your network uses DHCP.
+
+For Wi-Fi, run `nmtui` and choose **Activate a connection**. Select your network,
+enter the password and quit.
 
 ```sh
 nmcli device status
 ```
 
-**Continue when Wi-Fi or Ethernet says `connected`.** The [minimal installer](https://nixos.org/manual/nixos/stable/)
-includes NetworkManager and Git.
+Look for `connected` next to your Wi-Fi or Ethernet device before you continue.
 
 ## 3. Clone and check the laptop
+
+The [installer](install.sh) scans your hardware, evaluates the flake and builds
+the [Disko script](https://github.com/nix-community/disko/blob/master/docs/quickstart.md)
+pinned in the lockfile. **With `--check`, it stops before partitioning.**
 
 ```sh
 git clone https://github.com/Psyhackological/nixos-journey.git && cd nixos-journey
@@ -33,40 +42,41 @@ lspci | grep -Ei 'VGA|3D|Display'
 sudo ./install.sh --check
 ```
 
-**`--check` stops before partitioning.** The [installer](install.sh) scans the
-hardware, evaluates the flake and builds the pinned [Disko script](https://github.com/nix-community/disko/blob/master/docs/quickstart.md).
-The desktop downloads during installation.
-
-- [ ] The drive **model, serial and size** match the drive I want to erase.
-- [ ] The GPU addresses match [configuration.nix](configuration.nix) — Intel `00:02.0` and NVIDIA `01:00.0`.
+- [ ] The **model, serial number and size** match the drive I want to erase.
+- [ ] The Intel (`00:02.0`) and NVIDIA (`01:00.0`) addresses match the ones in [configuration.nix](configuration.nix).
 - [ ] My backup is on another device.
 
-If the drive ID differs, use `ls -l /dev/disk/by-id/` to find the whole drive.
-Edit [disko.nix](disko.nix), avoid any `-partN` entry and repeat the check.
+If the drive ID differs, run `ls -l /dev/disk/by-id/` and find the whole drive.
+Skip entries ending in `-partN`. Update [disko.nix](disko.nix) and run the check again.
 
 ## 4. Install
 
 > [!CAUTION]
 > **Confirming the wipe erases every partition on the selected drive.**
 
+Stay online. NixOS downloads COSMIC during the install.
+
 ```sh
 sudo ./install.sh
 ```
 
-1. Check the drive again. **Type `yes` only to erase it.** Any other answer cancels.
-2. Enter a new LUKS passphrase twice using the Polish `pl2` keyboard layout. You need it at every boot.
-3. Set the root password when NixOS finishes downloading.
-4. Set the password for `konradkon`. Use this one at the COSMIC login screen.
-5. After `Installed` appears, run `sudo reboot` and remove the USB drive.
+1. Check the drive one last time. Type `yes` to erase it. Any other answer cancels.
+2. Enter a new LUKS passphrase twice using the Polish `pl2` keyboard layout. You'll need it at every boot.
+3. When the download finishes, set the root password.
+4. Choose a password for `konradkon` to log in to COSMIC.
+5. When you see `Installed`, run `sudo reboot` and remove the USB drive.
 
-Reconnect Wi-Fi in COSMIC. The live USB's network credentials stay on the live system.
+If you used Wi-Fi, reconnect in COSMIC. The installer doesn't copy your Wi-Fi password.
 
 <details>
-<summary>Download failed after formatting?</summary>
+<summary>If the download fails after formatting</summary>
 
-Stay in the live session. Reconnect with `nmtui`. Run `findmnt -R /mnt` and
-check that `/mnt`, `/mnt/boot`, `/mnt/home`, `/mnt/nix` and `/mnt/var/log` are mounted.
-If `/mnt/etc/nixos/hardware-configuration.nix` exists, retry just the install.
+Stay in the live session and reconnect with `nmtui`. You can retry the install
+without formatting the drive again.
+
+1. Run `findmnt -R /mnt`. Check that `/mnt`, `/mnt/boot`, `/mnt/home`, `/mnt/nix` and `/mnt/var/log` are all mounted.
+2. Check that `/mnt/etc/nixos/hardware-configuration.nix` exists.
+3. If both checks pass, retry the install.
 
 ```sh
 sudo nixos-install --no-update-lock-file --flake path:/mnt/etc/nixos#nixos &&
@@ -77,37 +87,37 @@ sudo nixos-install --no-update-lock-file --flake path:/mnt/etc/nixos#nixos &&
 
 ## Rebuild safely
 
-Edit the installed files in `/etc/nixos`. Keep the generated `hardware-configuration.nix`
-beside the flake. Track it if you use Git there. Keep `system.stateVersion` at the
-original install version.
+Edit your configuration in `/etc/nixos`. Leave `hardware-configuration.nix` next to
+the flake and track it if you use Git there. Keep `system.stateVersion` at the
+version you first installed.
 
 ```sh
 sudo nixos-rebuild switch --flake /etc/nixos#nixos
 ```
 
-Rebuilds leave partitions alone. To refresh pinned inputs, run `sudo nix flake update`
-in `/etc/nixos` before rebuilding.
+Rebuilding leaves your partitions alone. If you also want to update the pinned
+inputs, run `sudo nix flake update` in `/etc/nixos` before rebuilding.
 
 ## Roll back a change
 
-| What went wrong? | What to do |
+| Problem | What to do |
 | --- | --- |
-| New system fails to boot | In Limine, open **NixOS generations** and select an older working entry. |
-| Undo the last system switch | Run `sudo nixos-rebuild switch --rollback`. Revert the source change before rebuilding. |
-| Lost a file in `/home` | Restore a backup or an existing snapshot of `@home`. Switching generations keeps your files as they are. |
+| The new system won't boot | Open **NixOS generations** in Limine and pick the last version that worked. |
+| I want to undo the last switch | Run `sudo nixos-rebuild switch --rollback`. Revert the edit in your configuration before the next rebuild. |
+| I lost a file in `/home` | Restore the file from a backup or a snapshot of `@home`. Switching generations won't bring it back. |
 
 [NixOS adds up to 10 generations to Limine](https://github.com/NixOS/nixpkgs/blob/nixos-26.11/nixos/modules/system/boot/loader/limine/limine-install.py).
 Weekly garbage collection can remove generations older than 35 days.
 
-Btrfs snapshots have no automatic boot entries. The included `btrfs` tool can
-take manual snapshots. For scheduled snapshots, configure
+Limine won't list Btrfs snapshots automatically. You can take snapshots by hand
+with the included `btrfs` tool or schedule them with
 [Snapper](https://github.com/NixOS/nixpkgs/blob/nixos-26.11/nixos/modules/services/misc/snapper.nix).
 
 ## Disk layout
 
-- **2 GiB EFI** at `/boot` holds Limine, kernels and initrds unencrypted. Check space with `df -h /boot`.
-- **90% of the whole disk** goes to LUKS2 `cryptroot`, rounded down to MiB. The initrd unlocks it.
-- **Unallocated space** is the remaining 10% minus EFI, GPT and alignment.
+- The **2 GiB EFI partition** at `/boot` stores Limine, kernels and initrds unencrypted. Check free space with `df -h /boot`.
+- Disko gives **90% of the whole disk** to the LUKS2 partition `cryptroot`, rounded down to the nearest MiB. The initrd unlocks it at boot.
+- The EFI partition, GPT headers and alignment gaps come out of the remaining 10%. Disko leaves the rest unallocated.
 
 All four subvolumes share one Zstd-compressed Btrfs filesystem.
 
@@ -118,7 +128,10 @@ All four subvolumes share one Zstd-compressed Btrfs filesystem.
 | `@nix` | `/nix` | Nix store and profiles |
 | `@log` | `/var/log` | Logs |
 
-A [snapshot of `@`](https://btrfs.readthedocs.io/en/latest/Subvolumes.html) excludes
-the other three. One [monthly scrub](https://btrfs.readthedocs.io/en/latest/Scrub.html)
-checks the shared filesystem. Run `sudo btrfs scrub status /` to see the last result.
-Keep backups on another device for damage that has no good local copy.
+A [snapshot of `@`](https://btrfs.readthedocs.io/en/latest/Subvolumes.html) leaves
+out the other three subvolumes. Take a separate snapshot of your home directory
+if you want to include your personal files.
+
+One [monthly scrub](https://btrfs.readthedocs.io/en/latest/Scrub.html) checks all
+four subvolumes. Run `sudo btrfs scrub status /` to see the last result.
+Btrfs needs a good copy to repair damaged data, so keep a backup on another device.

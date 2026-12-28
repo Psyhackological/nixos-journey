@@ -1,11 +1,11 @@
 // -*- mode: jsonc -*-
 {
-    // "layer": "top", // Waybar at top layer
-    // "position": "bottom", // Waybar position (top|bottom|left|right)
-    "height": 30, // Waybar height (to be removed for auto height)
-    // "width": 1280, // Waybar width
-    "spacing": 4, // Gaps between modules (4px)
-    // Choose the order of the modules
+    // "layer": "top", // Draw the bar above normal windows.
+    // "position": "bottom", // Choose the top, bottom, left or right edge.
+    "height": 30, // Remove this line to let Waybar choose the height.
+    // "width": 1280, // Fix the bar's width in pixels.
+    "spacing": 4, // Gap between modules in pixels.
+    // Each list sets the order of the modules on that part of the bar.
     "modules-left": [
         "sway/workspaces",
         "sway/mode",
@@ -33,7 +33,7 @@
         "tray",
         "custom/power"
     ],
-    // Modules configuration
+    // Settings for individual modules
     // "sway/workspaces": {
     //     "disable-scroll": true,
     //     "all-outputs": true,
@@ -146,7 +146,7 @@
         "format-charging": "{capacity}% ",
         "format-plugged": "{capacity}% ",
         "format-alt": "{time} {icon}",
-        // "format-good": "", // An empty format will hide the module
+        // "format-good": "", // An empty format hides the module in this state.
         // "format-full": "",
         "format-icons": ["", "", "", "", ""]
     },
@@ -165,7 +165,7 @@
       }
     },
     "network": {
-        // "interface": "wlp2*", // (Optional) To force the use of this interface
+        // "interface": "wlp2*", // Limit the module to interfaces matching this pattern.
         "format-wifi": "{essid} ({signalStrength}%) ",
         "format-ethernet": "{ipaddr}/{cidr} ",
         "tooltip-format": "{ifname} via {gwaddr} ",
@@ -174,7 +174,7 @@
         "format-alt": "{ifname}: {ipaddr}/{cidr}"
     },
     "pulseaudio": {
-        // "scroll-step": 1, // %, can be a float
+        // "scroll-step": 1, // Volume change per scroll step, in percent. Decimals work too.
         "format": "{volume}% {icon} {format_source}",
         "format-bluetooth": "{volume}% {icon} {format_source}",
         "format-bluetooth-muted": " {icon} {format_source}",
@@ -201,14 +201,14 @@
             "default": "🎜"
         },
         "escape": true,
-        "exec": "$HOME/.config/waybar/mediaplayer.py 2> /dev/null" // Script in resources folder
-        // "exec": "$HOME/.config/waybar/mediaplayer.py --player spotify 2> /dev/null" // Filter player based on name
+        "exec": "$HOME/.config/waybar/mediaplayer.py 2> /dev/null" // Copy the script from Waybar's resources folder.
+        // "exec": "$HOME/.config/waybar/mediaplayer.py --player spotify 2> /dev/null" // Filter by player name.
     },
     "custom/power": {
         "format" : "⏻ ",
 		"tooltip": false,
 		"menu": "on-click",
-		"menu-file": "$HOME/.config/waybar/power_menu.xml", // Menu file in resources folder
+		"menu-file": "$HOME/.config/waybar/power_menu.xml", // Copy the menu from Waybar's resources folder.
 		"menu-actions": {
 			"shutdown": "shutdown",
 			"reboot": "reboot",

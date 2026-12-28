@@ -21,7 +21,8 @@ cd -- "$(dirname -- "$0")"
 export NIX_CONFIG="${NIX_CONFIG:-}
 extra-experimental-features = nix-command flakes"
 
-# Stage only the flake files so Git cannot omit the new hardware scan.
+# Nix skips untracked files in a Git checkout. Put the flake and the new
+# hardware scan together in a temporary directory.
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
 cp flake.nix flake.lock configuration.nix disko.nix "$work/"
@@ -33,7 +34,7 @@ disk=$(nix eval --no-update-lock-file --raw "$config.disko.devices.disk.main.dev
 
 mounts=$(lsblk -nro MOUNTPOINTS "$disk")
 [[ -z $mounts && ! -e /dev/mapper/cryptroot ]] || die 'The target disk or cryptroot is in use.'
-# Disko formats partitions via /dev/disk/by-partlabel. The labels must be unique.
+# Disko uses /dev/disk/by-partlabel. A duplicate label could point to another drive.
 target_name=$(lsblk -dnro KNAME "$disk")
 lsblk -nro PARTLABEL,PKNAME | while read -r label parent; do
   case "$label" in
@@ -46,7 +47,7 @@ if findmnt -rn -o TARGET | grep -E '^/mnt(/|$)' >/dev/null; then
   die 'There are already mounts under /mnt. Check for an unfinished install.'
 fi
 bytes=$(blockdev --getsize64 "$disk")
-# The remaining 10% must fit the 2 GiB ESP, alignment and GPT headers.
+# The remaining 10% needs room for the 2 GiB ESP and 2 MiB for GPT and alignment.
 ((bytes / 10 >= 2050 * 1024 * 1024)) || die 'Disk too small for 90% root and a 2 GiB ESP.'
 
 echo '2/4  Building the pinned Disko installer'
