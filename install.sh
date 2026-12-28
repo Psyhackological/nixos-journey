@@ -25,7 +25,8 @@ extra-experimental-features = nix-command flakes"
 # hardware scan together in a temporary directory.
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
-cp flake.nix flake.lock configuration.nix disko.nix "$work/"
+cp --parents flake.nix flake.lock configuration.nix disko.nix home.nix \
+  .config/niri/config.kdl .config/waybar/config.jsonc .config/waybar/power_menu.xml "$work/"
 nixos-generate-config --show-hardware-config --no-filesystems >"$work/hardware-configuration.nix"
 config="path:$work#nixosConfigurations.nixos.config"
 nix eval --no-update-lock-file --raw "$config.system.build.toplevel.drvPath" >/dev/null
@@ -68,7 +69,8 @@ for target in /mnt /mnt/boot /mnt/home /mnt/nix /mnt/var/log; do
   mountpoint -q "$target" || die "Expected mount is missing at $target."
 done
 findmnt -R /mnt
-install -Dm644 -t /mnt/etc/nixos "$work"/*.nix "$work/flake.lock"
+install -d /mnt/etc/nixos
+cp -R "$work/." /mnt/etc/nixos/
 
 echo '4/4  Installing NixOS. Set the root password when prompted.'
 nixos-install --no-update-lock-file --flake path:/mnt/etc/nixos#nixos

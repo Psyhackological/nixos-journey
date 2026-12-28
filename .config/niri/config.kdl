@@ -1,15 +1,15 @@
 // Niri uses KDL. See https://kdl.dev
 // Put "/-" before a node to disable it.
 // Configuration reference
-// https://github.com/YaLTeR/niri/wiki/Configuration:-Introduction
+// https://niri-wm.github.io/niri/Configuration%3A-Introduction.html
 
 // Input device options
-// https://github.com/YaLTeR/niri/wiki/Configuration:-Input
+// https://niri-wm.github.io/niri/Configuration%3A-Input.html
 input {
     keyboard {
         xkb {
-            // Set XKB rules, model, layout, variant and options here.
-            // See xkeyboard-config(7) for the available values.
+            // Leave this block empty to use the Polish layout from NixOS.
+            // See xkeyboard-config(7) for other layouts and options.
 
             // Example with two layouts
             // layout "us,ru"
@@ -63,7 +63,7 @@ input {
 
 // Run `niri msg outputs` in a niri session to find display names.
 // The built-in laptop display is usually "eDP-1".
-// https://github.com/YaLTeR/niri/wiki/Configuration:-Outputs
+// https://niri-wm.github.io/niri/Configuration%3A-Outputs.html
 // Remove "/-" to enable this output block.
 /-output "eDP-1" {
     // Uncomment to turn off this display.
@@ -94,7 +94,7 @@ input {
 }
 
 // Window sizes and positions
-// https://github.com/YaLTeR/niri/wiki/Configuration:-Layout
+// https://niri-wm.github.io/niri/Configuration%3A-Layout.html
 layout {
     // Gaps around windows, in logical pixels.
     gaps 16
@@ -220,15 +220,14 @@ layout {
     }
 }
 
-// Start programs with spawn-at-startup. A full niri session also supports
-// xdg-desktop-autostart. See binds below for more spawn examples.
-
-// Waybar provides the panel. xwayland-satellite runs X11 apps.
+// Start the bar only in Niri. Niri launches xwayland-satellite on demand.
 spawn-at-startup "waybar"
-spawn-at-startup "xwayland-satellite"
-environment {
-    DISPLAY ":0"
+
+hotkey-overlay {
+    // Uncomment to hide the shortcut list at login.
+    // skip-at-startup
 }
+
 // Uncomment to ask apps to drop their own window decorations. Apps that
 // explicitly request decorations can keep them. Niri also tells apps they're
 // tiled, so some drop their rounded corners. This can stop borders and
@@ -244,7 +243,7 @@ screenshot-path "~/Pictures/Screenshots/Screenshot from %Y-%m-%d %H-%M-%S.png"
 // screenshot-path null
 
 // Settings for individual animations
-// https://github.com/YaLTeR/niri/wiki/Configuration:-Animations
+// https://niri-wm.github.io/niri/Configuration%3A-Animations.html
 animations {
     // Uncomment to disable all animations.
     // off
@@ -254,7 +253,7 @@ animations {
 }
 
 // Rules for individual windows
-// https://github.com/YaLTeR/niri/wiki/Configuration:-Window-Rules
+// https://niri-wm.github.io/niri/Configuration%3A-Window-Rules.html
 
 // Let WezTerm choose its initial width to work around its startup sizing bug.
 window-rule {
@@ -288,6 +287,7 @@ window-rule {
     clip-to-geometry true
 }
 
+// https://niri-wm.github.io/niri/Configuration%3A-Key-Bindings.html
 binds {
     // Join modifiers with + and put the XKB key name last. Use wev to look up
     // a key name. "Mod" means Super on a TTY and Alt in a winit window.
@@ -303,25 +303,31 @@ binds {
     Mod+D hotkey-overlay-title="Run an Application: fuzzel" { spawn "fuzzel"; }
     Super+Alt+L hotkey-overlay-title="Lock the Screen: swaylock" { spawn "swaylock"; }
 
-    // For pipes or multiple commands, pass the whole command to the shell
-    // as the last argument.
-    // Mod+T { spawn "bash" "-c" "notify-send hello && exec alacritty"; }
+    // Toggle the Orca screen reader, including on the lock screen.
+    Super+Alt+S allow-when-locked=true hotkey-overlay-title=null { spawn-sh "pkill -x orca || exec orca"; }
 
-    // WirePlumber controls the PipeWire volume. With allow-when-locked=true,
-    // the volume and brightness keys also work on the lock screen.
-    XF86AudioRaiseVolume allow-when-locked=true { spawn "wpctl" "set-volume" "@DEFAULT_AUDIO_SINK@" "0.1+"; }
+    // Keep the speaker volume at or below 100%.
+    XF86AudioRaiseVolume allow-when-locked=true { spawn "wpctl" "set-volume" "@DEFAULT_AUDIO_SINK@" "0.1+" "-l" "1.0"; }
     XF86AudioLowerVolume allow-when-locked=true { spawn "wpctl" "set-volume" "@DEFAULT_AUDIO_SINK@" "0.1-"; }
     XF86AudioMute        allow-when-locked=true { spawn "wpctl" "set-mute" "@DEFAULT_AUDIO_SINK@" "toggle"; }
     XF86AudioMicMute     allow-when-locked=true { spawn "wpctl" "set-mute" "@DEFAULT_AUDIO_SOURCE@" "toggle"; }
-    XF86MonBrightnessUp         allow-when-locked=true { spawn "brightnessctl" "s" "+5%"; }
-    XF86MonBrightnessDown       allow-when-locked=true { spawn "brightnessctl" "s" "5%-"; }
-    Shift+XF86MonBrightnessUp   allow-when-locked=true { spawn "brightnessctl" "s" "+1%"; }
-    Shift+XF86MonBrightnessDown allow-when-locked=true { spawn "brightnessctl" "s" "1%-"; }
+
+    XF86AudioPlay allow-when-locked=true { spawn "playerctl" "play-pause"; }
+    XF86AudioStop allow-when-locked=true { spawn "playerctl" "stop"; }
+    XF86AudioPrev allow-when-locked=true { spawn "playerctl" "previous"; }
+    XF86AudioNext allow-when-locked=true { spawn "playerctl" "next"; }
+
+    // Adjust the screen backlight in 5% steps. Hold Shift for 1% steps.
+    XF86MonBrightnessUp         allow-when-locked=true { spawn "brightnessctl" "--class=backlight" "set" "+5%"; }
+    XF86MonBrightnessDown       allow-when-locked=true { spawn "brightnessctl" "--class=backlight" "set" "5%-"; }
+    Shift+XF86MonBrightnessUp   allow-when-locked=true { spawn "brightnessctl" "--class=backlight" "set" "+1%"; }
+    Shift+XF86MonBrightnessDown allow-when-locked=true { spawn "brightnessctl" "--class=backlight" "set" "1%-"; }
+
     // Mod+O toggles the overview of windows and workspaces. You can also open
     // it from the top-left corner or swipe up with four fingers on the touchpad.
     Mod+O repeat=false { toggle-overview; }
 
-    Mod+Q { close-window; }
+    Mod+Q repeat=false { close-window; }
 
     Mod+Left  { focus-column-left; }
     Mod+Down  { focus-window-down; }
@@ -460,10 +466,13 @@ binds {
     Mod+Period { expel-window-from-column; }
 
     Mod+R { switch-preset-column-width; }
+    Mod+Ctrl+Shift+R { switch-preset-column-width-back; }
     Mod+Shift+R { switch-preset-window-height; }
     Mod+Ctrl+R { reset-window-height; }
+
     Mod+F { maximize-column; }
     Mod+Shift+F { fullscreen-window; }
+    Mod+M { maximize-window-to-edges; }
 
     // Let the focused column "fill the rest of the space" while keeping
     // the other fully visible columns on screen.

@@ -55,8 +55,16 @@
 
   services.desktopManager.cosmic.enable = true;
   services.displayManager.cosmic-greeter.enable = true;
+  services.displayManager.defaultSession = "cosmic";
   services.printing.enable = true;
   services.btrfs.autoScrub.enable = true;
+
+  home-manager = {
+    useGlobalPkgs = true;
+    useUserPackages = true;
+    backupFileExtension = "hm-backup";
+    users.konradkon = ./home.nix;
+  };
 
   users.users.konradkon = {
     isNormalUser = true;
@@ -108,7 +116,6 @@
     wl-clipboard
     wget
     lshw
-    home-manager
     brightnessctl
     nvtopPackages.nvidia
   ];
@@ -118,6 +125,11 @@
 
   programs = {
     fish.enable = true;
+
+    niri = {
+      enable = true;
+      useNautilus = false;
+    };
 
     git = {
       enable = true;

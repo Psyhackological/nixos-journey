@@ -7,16 +7,14 @@
     "spacing": 4, // Gap between modules in pixels.
     // Each list sets the order of the modules on that part of the bar.
     "modules-left": [
-        "sway/workspaces",
-        "sway/mode",
-        "sway/scratchpad",
-        "custom/media"
+        "niri/workspaces",
+        "mpris"
     ],
     "modules-center": [
-        "sway/window"
+        "niri/window"
     ],
     "modules-right": [
-        "mpd",
+        // "mpd", // Enable if you run a local MPD server.
         "idle_inhibitor",
         "pulseaudio",
         "network",
@@ -26,19 +24,18 @@
         "temperature",
         "backlight",
         "keyboard-state",
-        "sway/language",
+        "niri/language",
         "battery",
-        "battery#bat2",
+        // "battery#bat2", // Enable if the laptop has a second battery at BAT2.
         "clock",
         "tray",
         "custom/power"
     ],
     // Settings for individual modules
-    // "sway/workspaces": {
-    //     "disable-scroll": true,
+    // "niri/workspaces": {
+    //     "enable-bar-scroll": true,
     //     "all-outputs": true,
-    //     "warp-on-scroll": false,
-    //     "format": "{name}: {icon}",
+    //     "format": "{value}: {icon}",
     //     "format-icons": {
     //         "1": "",
     //         "2": "",
@@ -59,15 +56,8 @@
             "unlocked": ""
         }
     },
-    "sway/mode": {
-        "format": "<span style=\"italic\">{}</span>"
-    },
-    "sway/scratchpad": {
-        "format": "{icon} {count}",
-        "show-empty": false,
-        "format-icons": ["", ""],
-        "tooltip": true,
-        "tooltip-format": "{app}: {title}"
+    "niri/window": {
+        "max-length": 40
     },
     "mpd": {
         "format": "{stateIcon} {consumeIcon}{randomIcon}{repeatIcon}{singleIcon}{artist} - {album} - {title} ({elapsedTime:%M:%S}/{totalTime:%M:%S}) ⸨{songPosition}|{queueLength}⸩ {volume}% ",
@@ -104,11 +94,11 @@
     },
     "tray": {
         // "icon-size": 21,
-        "spacing": 10,
         // "icons": {
         //   "blueman": "bluetooth",
         //   "TelegramDesktop": "$HOME/.local/share/icons/hicolor/16x16/apps/telegram.png"
-        // }
+        // },
+        "spacing": 10
     },
     "clock": {
         // "timezone": "America/New_York",
@@ -192,28 +182,24 @@
         },
         "on-click": "pavucontrol"
     },
-    "custom/media": {
-        "format": "{icon} {text}",
-        "return-type": "json",
+    "mpris": {
+        "format": "{player_icon} {dynamic}",
         "max-length": 40,
-        "format-icons": {
+        "player-icons": {
             "spotify": "",
             "default": "🎜"
-        },
-        "escape": true,
-        "exec": "$HOME/.config/waybar/mediaplayer.py 2> /dev/null" // Copy the script from Waybar's resources folder.
-        // "exec": "$HOME/.config/waybar/mediaplayer.py --player spotify 2> /dev/null" // Filter by player name.
+        }
     },
     "custom/power": {
-        "format" : "⏻ ",
-		"tooltip": false,
-		"menu": "on-click",
-		"menu-file": "$HOME/.config/waybar/power_menu.xml", // Copy the menu from Waybar's resources folder.
-		"menu-actions": {
-			"shutdown": "shutdown",
-			"reboot": "reboot",
-			"suspend": "systemctl suspend",
-			"hibernate": "systemctl hibernate"
-		}
+        "format": "⏻ ",
+        "tooltip": false,
+        "menu": "on-click",
+        "menu-file": "$HOME/.config/waybar/power_menu.xml",
+        "menu-actions": {
+            "lock": "swaylock",
+            "suspend": "swaylock -f && systemctl suspend",
+            "reboot": "systemctl reboot",
+            "shutdown": "systemctl poweroff"
+        }
     }
 }

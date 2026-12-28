@@ -1,9 +1,9 @@
 # NixOS Journey
 
-[Install from USB](#1-boot-the-minimal-usb) · [Rebuild](#rebuild-safely) · [Power and graphics](#power-and-graphics) · [Roll back](#roll-back-a-change) · [Disk layout](#disk-layout)
+[Install from USB](#1-boot-the-minimal-usb) · [Niri and Waybar](#niri-and-waybar) · [Rebuild](#rebuild-safely) · [Power and graphics](#power-and-graphics) · [Roll back](#roll-back-a-change) · [Disk layout](#disk-layout)
 
 My System76 laptop has Intel and NVIDIA graphics. This flake sets up NixOS 26.11
-with COSMIC, Limine and encrypted Btrfs.
+with Limine and encrypted Btrfs. Choose COSMIC or Niri at login.
 
 ## 1. Boot the minimal USB
 
@@ -85,11 +85,37 @@ sudo nixos-install --no-update-lock-file --flake path:/mnt/etc/nixos#nixos &&
 
 </details>
 
+## Niri and Waybar
+
+**COSMIC is the default.** To try Niri, log out and choose **Niri** on the
+login screen. Waybar starts with Niri. To switch back, press **Super + Shift + E**,
+confirm and choose **COSMIC** at login.
+
+Open X11 apps as usual. [Niri starts `xwayland-satellite` on demand](https://niri-wm.github.io/niri/Xwayland.html)
+and sets `DISPLAY` for you.
+
+| Shortcut in Niri | Action |
+| --- | --- |
+| Super + D | Find an app with Fuzzel |
+| Super + T | Open Alacritty |
+| Super + B | Open Mullvad Browser |
+| Super + Alt + L | Lock the screen |
+| Super + Shift + / | Show the shortcut list |
+
+[Home Manager](home.nix) sets up the desktop for `konradkon`. Edit the
+[Niri shortcuts](.config/niri/config.kdl), [Waybar modules](.config/waybar/config.jsonc)
+or [power menu](.config/waybar/power_menu.xml) in `/etc/nixos`. Home Manager
+links these files into `~/.config` and backs up conflicting files with the
+suffix `.hm-backup`.
+
 ## Rebuild safely
 
 Edit your configuration in `/etc/nixos`. Leave `hardware-configuration.nix` next to
-the flake and track it if you use Git there. Keep `system.stateVersion` at the
-version you first installed.
+the flake. If you use Git there, track every file the flake reads, including
+`home.nix` and the files under `.config/`. Keep `system.stateVersion` and
+`home.stateVersion` at their original values.
+
+One command applies both the system and Home Manager changes.
 
 ```sh
 sudo nixos-rebuild switch --flake /etc/nixos#nixos
