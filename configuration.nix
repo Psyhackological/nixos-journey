@@ -1,4 +1,10 @@
-{ config, lib, modulesPath, pkgs, ... }:
+{
+  config,
+  lib,
+  modulesPath,
+  pkgs,
+  ...
+}:
 
 {
   # Use the firmware defaults so Nix can evaluate a fresh clone before the hardware scan.
@@ -50,51 +56,112 @@
     priority = 100;
   };
 
-  # Monitor apps and background jobs separately from the desktop session.
-  systemd.oomd.enableSystemSlice = true;
-  systemd.slices.system.sliceConfig.ManagedOOMSwap = "kill";
-  systemd.user.slices = lib.genAttrs [ "app" "background" ] (_: {
-    overrideStrategy = "asDropin";
-    sliceConfig = {
-      ManagedOOMSwap = "kill";
-      ManagedOOMMemoryPressure = "kill";
-      ManagedOOMMemoryPressureLimit = "80%";
-    };
-  });
+  systemd = {
+    # Monitor apps and background jobs separately from the desktop session.
+    oomd.enableSystemSlice = true;
+    slices.system.sliceConfig.ManagedOOMSwap = "kill";
+    user.slices = lib.genAttrs [ "app" "background" ] (_: {
+      overrideStrategy = "asDropin";
+      sliceConfig = {
+        ManagedOOMSwap = "kill";
+        ManagedOOMMemoryPressure = "kill";
+        ManagedOOMMemoryPressureLimit = "80%";
+      };
+    });
 
-  services.ananicy = {
-    enable = true;
-    package = pkgs.ananicy-cpp;
-    rulesProvider = pkgs.ananicy-rules-cachyos;
-    # Let systemd keep processes in their original scopes for memory accounting.
-    settings = {
-      cgroup_load = false;
-      apply_cgroup = false;
-      cgroup_realtime_workaround = false;
-    };
+    # Snapper needs a .snapshots subvolume inside each subvolume it tracks.
+    tmpfiles.rules = [
+      "v /.snapshots 0700 root root -"
+      "v /home/.snapshots 0700 root root -"
+    ];
   };
 
-  # Apply the smaller USB limit last, even if the drive also matches an earlier rule.
-  services.udev.extraRules =
-    let
-      writebackLimitMiB = size:
-        ''ATTR{bdi/strict_limit}="1", ATTR{bdi/max_bytes}="${toString (size * 1024 * 1024)}"'';
-    in
-    ''
-      ACTION!="add|change", GOTO="cachyos_disk_end"
-      SUBSYSTEM!="block", GOTO="cachyos_disk_end"
-      ENV{DEVTYPE}!="disk", GOTO="cachyos_disk_end"
+  services = {
+    ananicy = {
+      enable = true;
+      package = pkgs.ananicy-cpp;
+      rulesProvider = pkgs.ananicy-rules-cachyos;
+      # Let systemd keep processes in their original scopes for memory accounting.
+      settings = {
+        cgroup_load = false;
+        apply_cgroup = false;
+        cgroup_realtime_workaround = false;
+      };
+    };
 
-      KERNEL=="nvme[0-9]*", ATTR{queue/scheduler}="none"
-      KERNEL=="sd[a-z]*|mmcblk[0-9]*", ATTR{queue/rotational}=="0", ATTR{queue/scheduler}="mq-deadline"
-      KERNEL=="sd[a-z]*", ATTR{queue/rotational}=="1", ATTR{queue/scheduler}="bfq"
+    # Apply the smaller USB limit last, even if the drive also matches an earlier rule.
+    udev.extraRules =
+      let
+        writebackLimitMiB =
+          size: ''ATTR{bdi/strict_limit}="1", ATTR{bdi/max_bytes}="${toString (size * 1024 * 1024)}"'';
+      in
+      ''
+        ACTION!="add|change", GOTO="cachyos_disk_end"
+        SUBSYSTEM!="block", GOTO="cachyos_disk_end"
+        ENV{DEVTYPE}!="disk", GOTO="cachyos_disk_end"
 
-      ATTR{removable}=="1", ${writebackLimitMiB 256}
-      KERNEL=="sd[a-z]*", ATTR{queue/rotational}=="1", ${writebackLimitMiB 256}
-      KERNEL=="mmcblk[0-9]*", ${writebackLimitMiB 256}
-      ENV{ID_BUS}=="usb", ${writebackLimitMiB 16}
-      LABEL="cachyos_disk_end"
-    '';
+        KERNEL=="nvme[0-9]*", ATTR{queue/scheduler}="none"
+        KERNEL=="sd[a-z]*|mmcblk[0-9]*", ATTR{queue/rotational}=="0", ATTR{queue/scheduler}="mq-deadline"
+        KERNEL=="sd[a-z]*", ATTR{queue/rotational}=="1", ATTR{queue/scheduler}="bfq"
+
+        ATTR{removable}=="1", ${writebackLimitMiB 256}
+        KERNEL=="sd[a-z]*", ATTR{queue/rotational}=="1", ${writebackLimitMiB 256}
+        KERNEL=="mmcblk[0-9]*", ${writebackLimitMiB 256}
+        ENV{ID_BUS}=="usb", ${writebackLimitMiB 16}
+        LABEL="cachyos_disk_end"
+      '';
+
+    xserver = {
+      xkb = {
+        layout = "pl";
+        variant = "";
+      };
+      videoDrivers = [
+        "modesetting"
+        "nvidia"
+      ];
+    };
+
+    desktopManager.cosmic.enable = true;
+    displayManager = {
+      cosmic-greeter.enable = true;
+      defaultSession = "cosmic";
+    };
+    ringboard.wayland.enable = true;
+    printing.enable = true;
+    btrfs.autoScrub.enable = true;
+
+    pipewire = {
+      enable = true;
+      alsa.enable = true;
+      alsa.support32Bit = true;
+      pulse.enable = true;
+    };
+
+    snapper = {
+      snapshotInterval = "hourly";
+      persistentTimer = true;
+      cleanupInterval = "1h";
+
+      configs =
+        let
+          timeline = subvolume: {
+            SUBVOLUME = subvolume;
+            TIMELINE_CREATE = true;
+            TIMELINE_CLEANUP = true;
+            TIMELINE_LIMIT_HOURLY = 12;
+            TIMELINE_LIMIT_DAILY = 7;
+            TIMELINE_LIMIT_WEEKLY = 4;
+            TIMELINE_LIMIT_MONTHLY = 0;
+            TIMELINE_LIMIT_YEARLY = 0;
+          };
+        in
+        {
+          root = timeline "/";
+          home = timeline "/home";
+        };
+    };
+  };
 
   networking = {
     hostName = "nixos";
@@ -102,61 +169,21 @@
   };
 
   time.timeZone = "Europe/Warsaw";
-
-  i18n.defaultLocale = "en_GB.UTF-8";
-  i18n.extraLocaleSettings = {
-    LC_ADDRESS = "pl_PL.UTF-8";
-    LC_IDENTIFICATION = "pl_PL.UTF-8";
-    LC_MEASUREMENT = "pl_PL.UTF-8";
-    LC_MONETARY = "pl_PL.UTF-8";
-    LC_NAME = "pl_PL.UTF-8";
-    LC_NUMERIC = "pl_PL.UTF-8";
-    LC_PAPER = "pl_PL.UTF-8";
-    LC_TELEPHONE = "pl_PL.UTF-8";
-    LC_TIME = "pl_PL.UTF-8";
-  };
-
-  services.xserver.xkb = {
-    layout = "pl";
-    variant = "";
-  };
   console.keyMap = "pl2";
 
-  services.desktopManager.cosmic.enable = true;
-  services.displayManager.cosmic-greeter.enable = true;
-  services.displayManager.defaultSession = "cosmic";
-  services.ringboard.wayland.enable = true;
-  services.printing.enable = true;
-  services.btrfs.autoScrub.enable = true;
-
-  # Snapper needs a .snapshots subvolume inside each subvolume it tracks.
-  systemd.tmpfiles.rules = [
-    "v /.snapshots 0700 root root -"
-    "v /home/.snapshots 0700 root root -"
-  ];
-
-  services.snapper = {
-    snapshotInterval = "hourly";
-    persistentTimer = true;
-    cleanupInterval = "1h";
-
-    configs =
-      let
-        timeline = subvolume: {
-          SUBVOLUME = subvolume;
-          TIMELINE_CREATE = true;
-          TIMELINE_CLEANUP = true;
-          TIMELINE_LIMIT_HOURLY = 12;
-          TIMELINE_LIMIT_DAILY = 7;
-          TIMELINE_LIMIT_WEEKLY = 4;
-          TIMELINE_LIMIT_MONTHLY = 0;
-          TIMELINE_LIMIT_YEARLY = 0;
-        };
-      in
-      {
-        root = timeline "/";
-        home = timeline "/home";
-      };
+  i18n = {
+    defaultLocale = "en_GB.UTF-8";
+    extraLocaleSettings = {
+      LC_ADDRESS = "pl_PL.UTF-8";
+      LC_IDENTIFICATION = "pl_PL.UTF-8";
+      LC_MEASUREMENT = "pl_PL.UTF-8";
+      LC_MONETARY = "pl_PL.UTF-8";
+      LC_NAME = "pl_PL.UTF-8";
+      LC_NUMERIC = "pl_PL.UTF-8";
+      LC_PAPER = "pl_PL.UTF-8";
+      LC_TELEPHONE = "pl_PL.UTF-8";
+      LC_TIME = "pl_PL.UTF-8";
+    };
   };
 
   home-manager = {
@@ -169,7 +196,11 @@
   users.users.konradkon = {
     isNormalUser = true;
     description = "Konrad Konieczny";
-    extraGroups = [ "networkmanager" "wheel" "input" ];
+    extraGroups = [
+      "networkmanager"
+      "wheel"
+      "input"
+    ];
     shell = pkgs.fish;
 
     packages = with pkgs; [
@@ -194,13 +225,6 @@
 
   security.rtkit.enable = true;
 
-  services.pipewire = {
-    enable = true;
-    alsa.enable = true;
-    alsa.support32Bit = true;
-    pulse.enable = true;
-  };
-
   nixpkgs.config = {
     allowUnfree = true;
     packageOverrides = pkgs: {
@@ -210,16 +234,26 @@
     };
   };
 
-  environment.systemPackages = with pkgs; [
-    wl-clipboard
-    wget
-    lshw
-    brightnessctl
-    nvtopPackages.nvidia
-  ];
+  environment = {
+    systemPackages = with pkgs; [
+      wl-clipboard
+      wget
+      lshw
+      brightnessctl
+      nvtopPackages.nvidia
+    ];
 
-  environment.variables.EDITOR = "hx";
-  environment.sessionVariables.LIBVA_DRIVER_NAME = "iHD";
+    variables.EDITOR = "hx";
+    sessionVariables.LIBVA_DRIVER_NAME = "iHD";
+
+    # With the NVIDIA driver loaded, system76-power reads this file to detect hybrid mode.
+    etc."prime-discrete" =
+      lib.mkIf
+        (config.hardware.system76.power-daemon.enable && config.hardware.nvidia.prime.offload.enable)
+        {
+          text = "on-demand\n";
+        };
+  };
 
   programs = {
     fish.enable = true;
@@ -249,7 +283,10 @@
 
   nix = {
     settings = {
-      experimental-features = [ "nix-command" "flakes" ];
+      experimental-features = [
+        "nix-command"
+        "flakes"
+      ];
       auto-optimise-store = true;
       min-free = 2147483648;
       max-free = 10737418240;
@@ -271,8 +308,6 @@
     ];
   };
 
-  services.xserver.videoDrivers = [ "modesetting" "nvidia" ];
-
   hardware.nvidia = {
     modesetting.enable = true;
     powerManagement.enable = false;
@@ -291,13 +326,6 @@
       intelBusId = "PCI:0:2:0";
       nvidiaBusId = "PCI:1:0:0";
     };
-  };
-
-  # With the NVIDIA driver loaded, system76-power reads this file to detect hybrid mode.
-  environment.etc."prime-discrete" = lib.mkIf (
-    config.hardware.system76.power-daemon.enable && config.hardware.nvidia.prime.offload.enable
-  ) {
-    text = "on-demand\n";
   };
 
   system.stateVersion = "26.11";

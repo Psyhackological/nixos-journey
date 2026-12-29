@@ -1,4 +1,6 @@
-{ pkgs ? import <nixpkgs> { } }:
+{
+  pkgs ? import <nixpkgs> { },
+}:
 
 {
   # pkgs.labctl points to an unrelated project.
@@ -15,7 +17,11 @@
     vendorHash = "sha256-1CeUQ34I/mXvFQ9UbnS+LAhBLP6fZMmho1V7Ic9KRqI=";
 
     env.CGO_ENABLED = 0;
-    ldflags = [ "-s" "-w" "-X main.version=${finalAttrs.version}" ];
+    ldflags = [
+      "-s"
+      "-w"
+      "-X main.version=${finalAttrs.version}"
+    ];
 
     # In v0.1.126 the bundled challenge-authoring rule exceeds Antigravity's size limit.
     checkFlags = [ "-skip=^TestDefaultKit$" ];

@@ -35,7 +35,10 @@
           content = {
             type = "luks";
             name = "cryptroot";
-            extraFormatArgs = [ "--type" "luks2" ];
+            extraFormatArgs = [
+              "--type"
+              "luks2"
+            ];
 
             content = {
               type = "btrfs";
@@ -53,7 +56,10 @@
 
                 "/@nix" = {
                   mountpoint = "/nix";
-                  mountOptions = [ "compress=zstd" "noatime" ];
+                  mountOptions = [
+                    "compress=zstd"
+                    "noatime"
+                  ];
                 };
 
                 "/@log" = {
