@@ -1,6 +1,6 @@
 # NixOS Journey
 
-[Install from USB](#1-boot-the-minimal-usb) · [Niri and Waybar](#niri-and-waybar) · [Rebuild](#rebuild-safely) · [Performance](#kernel-and-performance) · [Power and graphics](#power-and-graphics) · [Roll back](#roll-back-a-change) · [Snapshots](#btrfs-snapshots) · [Disk layout](#disk-layout)
+[Install from USB](#1-boot-the-minimal-usb) · [Niri and Waybar](#niri-and-waybar) · [Tools](#personal-tools) · [Rebuild](#rebuild-safely) · [Performance](#kernel-and-performance) · [Power and graphics](#power-and-graphics) · [Roll back](#roll-back-a-change) · [Snapshots](#btrfs-snapshots) · [Disk layout](#disk-layout)
 
 My System76 laptop has Intel and NVIDIA graphics. This flake sets up NixOS 26.11
 with Limine and encrypted Btrfs. Choose COSMIC or Niri at login.
@@ -58,7 +58,8 @@ Skip entries ending in `-partN`. Update [disko.nix](disko.nix) and run the check
 > [!CAUTION]
 > **Confirming the wipe erases every partition on the selected drive.**
 
-Stay online. NixOS downloads COSMIC during the install.
+Stay online. NixOS downloads COSMIC and the [personal tools](#personal-tools).
+The first install also builds Pipelight and `labctl` from source.
 
 ```sh
 sudo ./install.sh
@@ -119,12 +120,35 @@ or [power menu](.config/waybar/power_menu.xml) in `/etc/nixos`. Home Manager
 links these files into `~/.config` and backs up conflicting files with the
 suffix `.hm-backup`.
 
+## Personal tools
+
+Home Manager installs the [Python, Go and Rust tools](packages.nix) for
+`konradkon`. A [rebuild](#rebuild-safely) applies changes to the list.
+
+- `sudo nix flake update pipelight` in `/etc/nixos` updates just
+  [Pipelight](https://github.com/crocuda/pipelight).
+- [`labctl` for iximiuz Labs](https://github.com/iximiuz/labctl) has its own
+  version and hashes in [extra-packages.nix](extra-packages.nix).
+- Ringboard saves clipboard history in Wayland sessions. Open it with `ringboard-egui`.
+
+Use your project's development shell for Go and Rust. If you don't have one,
+this command gives you the compilers and Cargo for commands like `cargo asm`.
+
+```sh
+nix shell nixpkgs#go nixpkgs#cargo nixpkgs#rustc nixpkgs#gcc
+```
+
+**Moving from uv, Go or Cargo?** Check `type -a labctl pipelight hx` in a new
+terminal before removing old copies. Your shell runs the first match in `PATH`.
+Check your configs for chezmoi 2.x and golangci-lint 2.x. Keep
+`tidal-dl-ng-for-dj` in uv if you use it.
+
 ## Rebuild safely
 
 Edit your configuration in `/etc/nixos`. Leave `hardware-configuration.nix` next to
 the flake. If you use Git there, track every file the flake reads, including
-`home.nix` and the files under `.config/`. Keep `system.stateVersion` and
-`home.stateVersion` at their original values.
+`home.nix`, `packages.nix`, `extra-packages.nix` and the files under `.config/`.
+Keep `system.stateVersion` and `home.stateVersion` at their original values.
 
 One command applies both the system and Home Manager changes.
 

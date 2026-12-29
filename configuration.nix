@@ -125,6 +125,7 @@
   services.desktopManager.cosmic.enable = true;
   services.displayManager.cosmic-greeter.enable = true;
   services.displayManager.defaultSession = "cosmic";
+  services.ringboard.wayland.enable = true;
   services.printing.enable = true;
   services.btrfs.autoScrub.enable = true;
 
@@ -174,11 +175,9 @@
     packages = with pkgs; [
       vim
       neovim
-      helix
       calibre
       libreoffice-stable
       signal-desktop
-      alacritty
       kitty
       mullvad-browser
       mullvad

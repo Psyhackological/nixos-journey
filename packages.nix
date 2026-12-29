@@ -1,0 +1,206 @@
+{ pkgs ? import <nixpkgs> { } }:
+
+with pkgs;
+[
+  # Python tools from uv
+  ansible # ansible-core
+  ansible-lint
+  basedpyright
+  behave
+  changedetection-io
+  check-jsonschema
+  copier
+  httpie
+  isort
+  jellyfin-mpv-shim
+  marimo
+  maturin
+  molecule
+  mypy
+  openai-whisper
+  prek
+  pyinfra
+  pylint
+  python3Packages.debugpy
+  python3Packages.notebook # jupyter-notebook
+  python3Packages.python-lsp-server # pylsp
+  python3Packages.weasyprint
+  ruff # Includes the language server (`ruff server`).
+  semgrep
+  tidal-dl
+  tiddl
+  ty
+  virtualenv
+  volatility3
+  yamllint
+  yt-dlp
+
+  # Go tools
+  chezmoi
+  crane
+  cue
+  d2
+  delve # dlv
+  fx
+  fzf
+  go-blueprint
+  gofumpt
+  golangci-lint
+  golangci-lint-langserver
+  goose
+  gopls
+  goreleaser
+  goss
+  gotools # goimports and the rest of golang.org/x/tools
+  hcloud
+  jsonnet-bundler # jb
+  k9s
+  kube-score
+  kubectx # kubectx and kubens
+  kubelogin-oidc # int128's kubectl-oidc_login
+  nfpm
+  # This Nixpkgs revision of NilAway panics in its tests with Go 1.27.
+  (nilaway.overrideAttrs (old: lib.optionalAttrs (old.version == "0-unstable-2025-03-07") {
+    version = "0-unstable-2026-12-29";
+    src = old.src.override {
+      rev = "541f9f7fa02120069334f55882c013ccb794267a";
+      hash = "sha256-wfcsEc94xV/ikj8iz1WQLYg5eKNzYYCBQnPrYVm01/A=";
+    };
+    vendorHash = "sha256-zI8rEKJ6VcVXJ6Oml34cQyM6crkDVYLuaO9FJgWn0Kg=";
+    # Each parallel test loads a separate Go analysis graph.
+    checkFlags = [ "-parallel=1" ];
+    env = old.env // { GOMEMLIMIT = "2GiB"; };
+  }))
+  nuclei
+  protoc-gen-go
+  protoc-gen-go-grpc
+  rclone
+  shfmt
+  sqlc
+  yq-go # Mike Farah's yq
+
+  # Rust tools. NixOS installs ringboard-wayland with its clipboard service.
+  alacritty
+  ast-grep # NixOS already uses sg to switch groups.
+  atac
+  atuin
+  bacon
+  bat
+  bottom # btm
+  bpf-linker
+  cargo-binstall
+  cargo-cross # cross
+  cargo-deb
+  cargo-deny
+  cargo-edit
+  cargo-flamegraph # cargo flamegraph and flamegraph
+  cargo-generate
+  cargo-mutants
+  cargo-nextest
+  cargo-show-asm # cargo asm
+  cargo-shuttle
+  cargo-sweep
+  cargo-tarpaulin
+  cargo-update
+  code2prompt
+  codesnap
+  cpx
+  cyme
+  delta # git-delta
+  deno
+  difftastic
+  dotter
+  dua
+  dysk
+  eza
+  fd
+  feroxbuster
+  fresh-editor # fresh
+  gifski
+  git-absorb
+  gitui
+  grcov
+  grex
+  grip-grab # gg
+  gws # Google Workspace CLI
+  harper # harper-ls
+  hayagriva
+  helix # hx
+  httm
+  hyperfine
+  intentrace
+  jaq
+  jnv
+  jujutsu # jj
+  just
+  kondo
+  ludusavi
+  lychee
+  mdbook
+  mdcat
+  miro # miro-pdf
+  monolith
+  mprocs
+  navi
+  netscanner
+  nomino
+  oculante
+  onefetch
+  ouch
+  oxipng
+  oxker
+  oyui
+  pastel
+  pay-respects
+  presenterm
+  procs
+  rainfrog
+  repgrep # rgr
+  resvg
+  riffdiff # riff
+  rio
+  rip2 # rip
+  ripgrep
+  rusti-cal
+  rustic
+  rustscan
+  samply
+  scooter
+  sd
+  serie
+  serpl
+  silicon
+  skim # sk
+  sqlx-cli
+  starship
+  starship-jj
+  tabiew # tw
+  taplo
+  tealdeer # tldr
+  television # tv
+  termusic
+  timr-tui
+  tinymist
+  tokei
+  topgrade
+  typos
+  typst
+  uutils-coreutils # The uutils- prefix keeps GNU coreutils on PATH.
+  weathr
+  wild-unwrapped # Install wild without replacing ld.
+  worktrunk # wt
+  wyvern
+  xan
+  xcp
+  xh
+  yazi # yazi and ya
+  zellij
+  zenith
+  zoxide
+
+  # Keep the command names used by Git and existing kubeconfigs.
+  (linkFarm "tool-aliases" {
+    "bin/git-wt" = lib.getExe worktrunk;
+    "bin/kubelogin" = lib.getExe kubelogin-oidc;
+  })
+]

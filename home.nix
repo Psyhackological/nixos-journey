@@ -1,4 +1,4 @@
-{ config, lib, osConfig, pkgs, ... }:
+{ config, lib, osConfig, pipelight, pkgs, ... }:
 
 {
   home.stateVersion = "26.11";
@@ -46,7 +46,11 @@
   # Niri starts Waybar. Keep it out of the COSMIC session.
   programs.waybar.enable = true;
   services.playerctld.enable = true;
-  home.packages = [ pkgs.pavucontrol ];
+  home.packages = import ./packages.nix { inherit pkgs; } ++ [
+    pkgs.pavucontrol
+    (import ./extra-packages.nix { inherit pkgs; }).labctl-iximiuz
+    pipelight.packages.${pkgs.stdenv.hostPlatform.system}.default
+  ];
 
   xdg.configFile = {
     "waybar/config.jsonc".source = ./.config/waybar/config.jsonc;
