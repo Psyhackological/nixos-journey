@@ -1,6 +1,6 @@
 # NixOS Journey
 
-[Install from USB](#1-boot-the-minimal-usb) · [Niri and Waybar](#niri-and-waybar) · [Tools](#personal-tools) · [Rebuild](#rebuild-safely) · [Performance](#kernel-and-performance) · [Power and graphics](#power-and-graphics) · [Roll back](#roll-back-a-change) · [Snapshots](#btrfs-snapshots) · [Disk layout](#disk-layout)
+[Install from USB](#1-boot-the-minimal-usb) · [Niri and Waybar](#niri-and-waybar) · [Tools](#personal-tools) · [Helix](#helix) · [Rebuild](#rebuild-safely) · [Performance](#kernel-and-performance) · [Power and graphics](#power-and-graphics) · [Roll back](#roll-back-a-change) · [Snapshots](#btrfs-snapshots) · [Disk layout](#disk-layout)
 
 My System76 laptop has Intel and NVIDIA graphics. This flake sets up NixOS 26.11
 with Limine and encrypted Btrfs. Choose COSMIC or Niri at login.
@@ -131,17 +131,41 @@ Home Manager installs the [Python, Go and Rust tools](packages.nix) for
   version and hashes in [extra-packages.nix](extra-packages.nix).
 - Ringboard saves clipboard history in Wayland sessions. Open it with `ringboard-egui`.
 
-Use your project's development shell for Go and Rust. If you don't have one,
-this command gives you the compilers and Cargo for commands like `cargo asm`.
-
-```sh
-nix shell nixpkgs#go nixpkgs#cargo nixpkgs#rustc nixpkgs#gcc
-```
-
 **Moving from uv, Go or Cargo?** Check `type -a labctl pipelight hx` in a new
 terminal before removing old copies. Your shell runs the first match in `PATH`.
 Check your configs for chezmoi 2.x and golangci-lint 2.x. Keep
 `tidal-dl-ng-for-dj` in uv if you use it.
+
+## Helix
+
+Run `hx .` from the root of this repo or from `/etc/nixos`. The
+[project settings](.helix/languages.toml) let `nixd` complete NixOS and
+Home Manager options from this flake. Press **Ctrl + O** to inspect the
+read-only config. To change it, edit [home.nix](home.nix) and [rebuild](#rebuild-safely).
+
+For Go and Rust, start Helix inside the project's development shell so it can
+find the compilers and run commands like `cargo asm`. If the project has no
+shell, run this from its root.
+
+```sh
+nix shell nixpkgs#go nixpkgs#cargo nixpkgs#rustc nixpkgs#gcc --command hx .
+```
+
+- Go fixes imports with `goimports` and formats with `gofumpt` on save.
+- Rust Analyzer runs Clippy. Tinymist formats Typst files with Typstyle.
+- Use `:format` for KDL. Saving alone preserves the alignment in Niri's config.
+- For CSV, use `csvlens file.csv` to browse rows and `xan` to query them.
+
+Run `hx --health rust` or `hx --health go` to check language servers and debuggers.
+To check the Nix files without editing them, run the following from the flake
+root. Use `nix fmt` to apply formatting.
+
+```sh
+nixfmt --check ./*.nix
+statix check .
+deadnix --fail .
+nix flake check --no-build --no-update-lock-file
+```
 
 ## Rebuild safely
 
