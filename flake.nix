@@ -9,9 +9,11 @@
     home-manager.inputs.nixpkgs.follows = "nixpkgs";
     pipelight = {
       url = "github:crocuda/pipelight";
-      inputs.nixpkgs.follows = "nixpkgs";
-      inputs.rust-overlay.inputs.nixpkgs.follows = "nixpkgs";
-      inputs.flake-parts.inputs.nixpkgs-lib.follows = "nixpkgs";
+      inputs = {
+        nixpkgs.follows = "nixpkgs";
+        rust-overlay.inputs.nixpkgs.follows = "nixpkgs";
+        flake-parts.inputs.nixpkgs-lib.follows = "nixpkgs";
+      };
     };
     disko.url = "github:nix-community/disko/latest";
     disko.inputs.nixpkgs.follows = "nixpkgs";
@@ -24,22 +26,37 @@
     extra-trusted-public-keys = [ "lantian:WVGO7vsRMSEN+h7Lp7kv6SAmrkEXgUGbbXm7jMDjBuQ=" ];
   };
 
-  outputs = { nixpkgs, nixos-hardware, home-manager, pipelight, disko, nix-cachyos-kernel, ... }: {
-    nixosConfigurations.nixos = nixpkgs.lib.nixosSystem {
-      system = "x86_64-linux";
+  outputs =
+    {
+      nixpkgs,
+      nixos-hardware,
+      home-manager,
+      pipelight,
+      disko,
+      nix-cachyos-kernel,
+      ...
+    }:
+    {
+      formatter.x86_64-linux = nixpkgs.legacyPackages.x86_64-linux.nixfmt-tree.override {
+        # The installer copies the flake to /etc/nixos without a .git directory.
+        settings.tree-root-file = "flake.nix";
+      };
 
-      modules = [
-        {
-          nixpkgs.overlays = [ nix-cachyos-kernel.overlays.pinned ];
-          home-manager.extraSpecialArgs = { inherit pipelight; };
-        }
-        nixos-hardware.nixosModules.system76
-        nixos-hardware.nixosModules.common-cpu-intel-cpu-only
-        disko.nixosModules.disko
-        home-manager.nixosModules.home-manager
-        ./disko.nix
-        ./configuration.nix
-      ];
+      nixosConfigurations.nixos = nixpkgs.lib.nixosSystem {
+        system = "x86_64-linux";
+
+        modules = [
+          {
+            nixpkgs.overlays = [ nix-cachyos-kernel.overlays.pinned ];
+            home-manager.extraSpecialArgs = { inherit pipelight; };
+          }
+          nixos-hardware.nixosModules.system76
+          nixos-hardware.nixosModules.common-cpu-intel-cpu-only
+          disko.nixosModules.disko
+          home-manager.nixosModules.home-manager
+          ./disko.nix
+          ./configuration.nix
+        ];
+      };
     };
-  };
 }
