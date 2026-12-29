@@ -1,0 +1,4 @@
+[language-server.nixd.config.nixd]
+nixpkgs.expr = "(builtins.getFlake (toString ./.)).nixosConfigurations.nixos.pkgs"
+options.nixos.expr = "(builtins.getFlake (toString ./.)).nixosConfigurations.nixos.options"
+options.home-manager.expr = "(builtins.getFlake (toString ./.)).nixosConfigurations.nixos.options.home-manager.users.type.getSubOptions []"
