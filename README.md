@@ -92,8 +92,8 @@ sudo nixos-install --no-update-lock-file --flake path:/mnt/etc/nixos#nixos &&
 ## Niri and Waybar
 
 **COSMIC is the default.** To try Niri, log out and choose **Niri** on the
-login screen. Waybar starts with Niri. To switch back, press **Super + Shift + E**,
-confirm and choose **COSMIC** at login.
+login screen. Waybar starts with Niri. To switch back, choose **⏻ → Log out**
+in Waybar or press **Super + Shift + E**. Confirm and choose **COSMIC** at login.
 
 Open X11 apps as usual. [Niri starts `xwayland-satellite` on demand](https://niri-wm.github.io/niri/Xwayland.html)
 and sets `DISPLAY` for you.

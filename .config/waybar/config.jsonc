@@ -199,6 +199,7 @@
             "lock": "swaylock",
             // Swayidle locks before suspend. Lock here if the service isn't running.
             "suspend": "(systemctl --user is-active --quiet swayidle.service || swaylock -f) && systemctl suspend",
+            "logout": "niri msg action quit",
             "reboot": "systemctl reboot",
             "shutdown": "systemctl poweroff"
         }
