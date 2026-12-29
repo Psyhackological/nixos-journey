@@ -1,44 +1,47 @@
 # NixOS Journey
 
-[Install from USB](#1-boot-the-minimal-usb) · [Niri and Waybar](#niri-and-waybar) · [Tools](#personal-tools) · [Helix](#helix) · [Rebuild](#rebuild-safely) · [Performance](#kernel-and-performance) · [Power and graphics](#power-and-graphics) · [Roll back](#roll-back-a-change) · [Snapshots](#btrfs-snapshots) · [Disk layout](#disk-layout)
+**[Rebuild](#rebuild-safely)** to apply changes to an existing system.
 
-My System76 laptop has Intel and NVIDIA graphics. This flake sets up NixOS 26.11
+**[Install from USB](#1-boot-the-minimal-usb)** only if you intend to erase the selected drive.
+
+My System76 laptop has Intel and NVIDIA graphics. This flake installs NixOS 26.11
 with Limine and encrypted Btrfs. Choose COSMIC or Niri at login.
+
+- [Niri and Waybar](#niri-and-waybar) · [Power and graphics](#power-and-graphics) · [Kernel and performance](#kernel-and-performance)
+- [Personal tools](#personal-tools) · [Helix](#helix) · [SSH with Bitwarden and Pangolin](#ssh-with-bitwarden-and-pangolin)
+- [Roll back a change](#roll-back-a-change) · [Btrfs snapshots](#btrfs-snapshots) · [Disk layout](#disk-layout)
 
 ## 1. Boot the minimal USB
 
 > [!WARNING]
-> This is a fresh install. Back up the entire drive to another device before you start.
+> Back up the entire drive to another device before you start.
 
-Plug in the charger and boot the [NixOS minimal x86_64 ISO](https://nixos.org/download/)
-in **UEFI mode** with Secure Boot off.
+Allow about **5 minutes for setup**. With a prebuilt kernel, installation takes
+roughly **30–90 minutes**, depending on your download speed.
 
-Allow about 5 minutes for setup. With a prebuilt kernel, the install takes
-roughly 30–90 minutes, depending on your download speed.
+1. Plug in the charger.
+2. Boot the [NixOS minimal x86_64 ISO](https://nixos.org/download/) in **UEFI mode** with Secure Boot off.
 
 ## 2. Get online
 
-The [minimal installer](https://nixos.org/manual/nixos/stable/) includes NetworkManager
-and Git. Ethernet should connect automatically if your network uses DHCP.
+The [minimal installer](https://nixos.org/manual/nixos/stable/) includes NetworkManager and Git.
 
-For Wi-Fi, run `nmtui` and choose **Activate a connection**. Select your network,
-enter the password and quit.
+**Ethernet** should connect automatically if your network uses DHCP.
+
+For **Wi-Fi**, run `nmtui` and choose **Activate a connection**. Select your
+network, enter the password and quit.
 
 ```sh
 nmcli device status
 ```
 
-Look for `connected` next to your Wi-Fi or Ethernet device before you continue.
+Continue when your Wi-Fi or Ethernet device shows `connected`.
 
 ## 3. Clone and check the laptop
 
-The [installer](install.sh) scans your hardware, evaluates the flake and builds
-the [Disko script](https://github.com/nix-community/disko/blob/master/docs/quickstart.md)
-pinned in the lockfile. **With `--check`, it stops before partitioning.**
-
-Nix may ask about `cache.lantian.pub` and its signing key. Accept both only if
-you trust the [kernel maintainer's binary cache](https://github.com/xddxdd/nix-cachyos-kernel/blob/release/docs/binary-cache.md).
-Declining can add hours to the install while Nix compiles the kernel.
+**With `--check`, the [installer](install.sh) stops before partitioning.**
+It scans the hardware, evaluates the flake and builds the [Disko script](https://github.com/nix-community/disko/blob/master/docs/quickstart.md)
+pinned in the lockfile.
 
 ```sh
 git clone https://github.com/Psyhackological/nixos-journey.git && cd nixos-journey
@@ -46,42 +49,52 @@ lspci | grep -Ei 'VGA|3D|Display'
 sudo ./install.sh --check
 ```
 
+If Nix asks about `cache.lantian.pub` and its signing key, accept both only
+if you trust the [kernel maintainer's binary cache](https://github.com/xddxdd/nix-cachyos-kernel/blob/release/docs/binary-cache.md).
+Declining can add hours while Nix compiles the kernel.
+
+A successful check ends with "No partitions changed."
+**Stop if any of these checks fail.**
+
 - [ ] The **model, serial number and size** match the drive I want to erase.
-- [ ] The Intel (`00:02.0`) and NVIDIA (`01:00.0`) addresses match the ones in [configuration.nix](configuration.nix).
+- [ ] The Intel (`00:02.0`) and NVIDIA (`01:00.0`) addresses match [configuration.nix](configuration.nix).
 - [ ] My backup is on another device.
 
 If the drive ID differs, run `ls -l /dev/disk/by-id/` and find the whole drive.
-Skip entries ending in `-partN`. Update [disko.nix](disko.nix) and run the check again.
+Skip entries ending in `-partN`. Update [disko.nix](disko.nix) and repeat the check.
 
 ## 4. Install
 
+Stay online while NixOS downloads COSMIC and the [personal tools](#personal-tools).
+The first install also builds Pipelight and `labctl` from source.
+
 > [!CAUTION]
 > **Confirming the wipe erases every partition on the selected drive.**
-
-Stay online. NixOS downloads COSMIC and the [personal tools](#personal-tools).
-The first install also builds Pipelight and `labctl` from source.
 
 ```sh
 sudo ./install.sh
 ```
 
-1. Check the drive one last time. Type `yes` to erase it. Any other answer cancels.
-2. Enter a new LUKS passphrase twice using the Polish `pl2` keyboard layout. You'll need it at every boot.
+1. Check the drive again. Type `yes` to erase it. Any other answer cancels.
+2. Enter a new LUKS passphrase twice on the Polish `pl2` keyboard layout.
+   You'll need it at every boot.
 3. When the download finishes, set the root password.
-4. Choose a password for `konradkon` to log in to COSMIC.
+4. Set the COSMIC login password for `konradkon`.
 5. When you see `Installed`, run `sudo reboot` and remove the USB drive.
 
 If you used Wi-Fi, reconnect in COSMIC. The installer doesn't copy your Wi-Fi password.
 
 <details>
-<summary>If the download fails after formatting</summary>
+<summary>Download failed after formatting? Retry without wiping the drive again</summary>
 
-Stay in the live session and reconnect with `nmtui`. You can retry the install
-without formatting the drive again.
+Stay in the live USB session. **Skip the disk setup this time.**
 
-1. Run `findmnt -R /mnt`. Check that `/mnt`, `/mnt/boot`, `/mnt/home`, `/mnt/nix` and `/mnt/var/log` are all mounted.
-2. Check that `/mnt/etc/nixos/hardware-configuration.nix` exists.
-3. If both checks pass, retry the install.
+1. Reconnect with `nmtui`.
+2. Run `findmnt -R /mnt`. Check that `/mnt`, `/mnt/boot`, `/mnt/home`,
+   `/mnt/nix` and `/mnt/var/log` are all mounted.
+3. Check that `/mnt/etc/nixos/hardware-configuration.nix` exists.
+
+Retry only if all five mounts and the file are present.
 
 ```sh
 sudo nixos-install --no-update-lock-file --flake path:/mnt/etc/nixos#nixos &&
@@ -92,12 +105,8 @@ sudo nixos-install --no-update-lock-file --flake path:/mnt/etc/nixos#nixos &&
 
 ## Niri and Waybar
 
-**COSMIC is the default.** To try Niri, log out and choose **Niri** on the
-login screen. Waybar starts with Niri. To switch back, choose **⏻ → Log out**
-in Waybar or press **Super + Shift + E**. Confirm and choose **COSMIC** at login.
-
-Open X11 apps as usual. [Niri starts `xwayland-satellite` on demand](https://niri-wm.github.io/niri/Xwayland.html)
-and sets `DISPLAY` for you.
+**COSMIC is the default.** To try Niri, log out and choose **Niri** at login.
+Waybar starts only with Niri.
 
 | Shortcut in Niri | Action |
 | --- | --- |
@@ -107,55 +116,89 @@ and sets `DISPLAY` for you.
 | Super + Alt + L | Lock the screen |
 | Super + Shift + / | Show the shortcut list |
 
-**Niri locks before suspend and after 10 minutes of inactivity.** Unlock with
-your login password. Waybar's eye icon pauses idle locking for presentations.
-The screen still locks before suspend.
+To switch back, choose **⏻ → Log out** in Waybar or press **Super + Shift + E**.
+Confirm, then choose **COSMIC** at login.
 
-To change the delay, edit `timeout = 600;` in [home.nix](home.nix). The value
-is in seconds. COSMIC uses its own lock settings.
+Open X11 apps as usual. [Niri starts `xwayland-satellite` on demand](https://niri-wm.github.io/niri/Xwayland.html)
+and sets `DISPLAY` for you.
 
-[Home Manager](home.nix) sets up the desktop for `konradkon`. Edit the
-[Niri shortcuts](.config/niri/config.kdl), [Waybar modules](.config/waybar/config.jsonc)
-or [power menu](.config/waybar/power_menu.xml) in `/etc/nixos`. Home Manager
-links these files into `~/.config` and backs up conflicting files with the
-suffix `.hm-backup`.
+**Niri locks after 10 minutes of inactivity and before suspend.** Unlock with
+your login password. Click Waybar's eye icon to pause idle locking during a
+presentation. The screen still locks before suspend.
+
+To change the idle delay, edit `timeout = 600;` in [home.nix](home.nix).
+The value is in seconds. COSMIC has its own lock settings.
+
+Edit the [Niri shortcuts](.config/niri/config.kdl), [Waybar modules](.config/waybar/config.jsonc)
+or [power menu](.config/waybar/power_menu.xml) in `/etc/nixos`.
+[Home Manager](home.nix) links the files into `~/.config` for `konradkon`
+and backs up conflicting files with the suffix `.hm-backup`.
 
 ## Personal tools
 
-Home Manager installs the [Python, Go and Rust tools](packages.nix) for
-`konradkon`. A [rebuild](#rebuild-safely) applies changes to the list.
+Edit [packages.nix](packages.nix) to change which Python, Go and Rust tools
+Home Manager installs for `konradkon`. [Rebuild](#rebuild-safely) to apply the changes.
 
-- `sudo nix flake update pipelight` in `/etc/nixos` updates just
-  [Pipelight](https://github.com/crocuda/pipelight).
-- [`labctl` for iximiuz Labs](https://github.com/iximiuz/labctl) has its own
+- To update just [Pipelight](https://github.com/crocuda/pipelight), run
+  `sudo nix flake update pipelight` in `/etc/nixos`.
+- For [`labctl` from iximiuz Labs](https://github.com/iximiuz/labctl), edit the
   version and hashes in [extra-packages.nix](extra-packages.nix).
-- Ringboard saves clipboard history in Wayland sessions. Open it with `ringboard-egui`.
+- Run `ringboard-egui` to open Ringboard's clipboard history in a Wayland session.
 
-**Moving from uv, Go or Cargo?** Check `type -a labctl pipelight hx` in a new
-terminal before removing old copies. Your shell runs the first match in `PATH`.
-Check your configs for chezmoi 2.x and golangci-lint 2.x. Keep
-`tidal-dl-ng-for-dj` in uv if you use it.
+<details>
+<summary>Moving from uv, Go or Cargo?</summary>
 
-Edit [home.nix](home.nix) to change how these apps work.
+1. Open a new terminal and run `type -a labctl pipelight hx` before removing old copies.
+   Your shell runs the first match in `PATH`.
+2. Check your configs for chezmoi 2.x and golangci-lint 2.x.
+3. Keep `tidal-dl-ng-for-dj` in uv if you use it.
 
-- Run `zellij` in Alacritty. Press **Ctrl + G** to pass shortcuts like Helix's
-  **Ctrl + O** through to the editor. Press **Ctrl + G** again to unlock Zellij.
+</details>
+
+Edit [home.nix](home.nix) to change these defaults.
+
+- Run `zellij` in Alacritty. Press **Ctrl + G** to pass shortcuts like **Ctrl + O**
+  through to Helix. Press **Ctrl + G** again to unlock Zellij.
 - Git opens Helix for commit messages and uses Difftastic for diffs.
   Run `git diff --no-ext-diff` for a plain patch.
-- `yt-dlp` saves downloads to `~/Videos/yt-dlp/<channel>/<title>.<ext>`.
-  Use `yt-dlp -P ~/Downloads URL` to change the folder for one download.
+- `yt-dlp` saves files to `~/Videos/yt-dlp/<channel>/<title>.<ext>`.
+  Use `yt-dlp -P ~/Downloads URL` to pick a different folder for one download.
 - mpv starts paused. Press **F5** to speed through silence, **F2** to toggle
   silence skipping and **q** to quit and save your place. **Shift + S** starts
   and stops saving every frame to `~/Pictures/mpv/`.
+
+### SSH with Bitwarden and Pangolin
+
+After a [rebuild](#rebuild-safely), log out and back in. Home Manager starts
+Bitwarden Desktop in the background on both COSMIC and Niri. Leave Bitwarden's
+own startup option off so it launches only once.
+
+1. Open Bitwarden and choose **Self-hosted**.
+2. Enter your Vaultwarden URL and sign in.
+3. Go to **Settings → App settings** and turn on [Enable SSH agent](https://bitwarden.com/help/ssh-agent/).
+4. Add your keys as **SSH key** items in the vault.
+5. Run `ssh-add -l` and check that the fingerprints match your keys.
+
+SSH and Git use `~/.bitwarden-ssh-agent.sock`. Keep per-host rules in
+`~/.ssh/config`. To use one key for a host, set `IdentitiesOnly yes` and
+point `IdentityFile` at that key's public `.pub` file.
+
+**Connect to a [Pangolin SSH resource](https://docs.pangolin.net/manage/resources/private/ssh)**
+
+1. Sign in with `pangolin login`.
+2. Connect with `pangolin up`.
+3. Run `pangolin ssh ALIAS` with the resource's alias.
 
 ## Helix
 
 Run `hx .` from the root of this repo or from `/etc/nixos`. The
 [project settings](.helix/languages.toml) let `nixd` complete NixOS and
-Home Manager options from this flake. Press **Ctrl + O** to inspect the
-read-only config. To change it, edit [home.nix](home.nix) and [rebuild](#rebuild-safely).
+Home Manager options from this flake.
 
-For Go and Rust, start Helix inside the project's development shell so it can
+Press **Ctrl + O** to inspect the read-only Helix config. To change it,
+edit [home.nix](home.nix) and [rebuild](#rebuild-safely).
+
+For Go and Rust, open Helix inside the project's development shell so it can
 find the compilers and run commands like `cargo asm`. If the project has no
 shell, run this from its root.
 
@@ -163,14 +206,14 @@ shell, run this from its root.
 nix shell nixpkgs#go nixpkgs#cargo nixpkgs#rustc nixpkgs#gcc --command hx .
 ```
 
-- Go fixes imports with `goimports` and formats with `gofumpt` on save.
+- Saving a Go file fixes imports with `goimports` and formats it with `gofumpt`.
 - Rust Analyzer runs Clippy. Tinymist formats Typst files with Typstyle.
 - Use `:format` for KDL. Saving alone preserves the alignment in Niri's config.
 - For CSV, use `csvlens file.csv` to browse rows and `xan` to query them.
 
-Run `hx --health rust` or `hx --health go` to check language servers and debuggers.
-To check the Nix files without editing them, run the following from the flake
-root. Use `nix fmt` to apply formatting.
+Check language servers and debuggers with `hx --health rust` or `hx --health go`.
+
+To check Nix files without editing them, run these commands from the flake root.
 
 ```sh
 nixfmt --check ./*.nix
@@ -179,37 +222,40 @@ deadnix --fail .
 nix flake check --no-build --no-update-lock-file
 ```
 
+Use `nix fmt` to apply formatting.
+
 ## Rebuild safely
 
-Edit your configuration in `/etc/nixos`. Leave `hardware-configuration.nix` next to
-the flake. If you use Git there, track every file the flake reads, including
-`home.nix`, `packages.nix`, `extra-packages.nix` and the files under `.config/`.
-Keep `system.stateVersion` and `home.stateVersion` at their original values.
+Rebuilding applies NixOS and Home Manager changes without touching your partitions.
 
-One command applies both the system and Home Manager changes.
+1. Edit the files in `/etc/nixos`. Leave `hardware-configuration.nix` beside the flake.
+   Keep the original values of `system.stateVersion` and `home.stateVersion`.
+2. If you use Git there, track every file the flake reads, including `home.nix`,
+   `packages.nix`, `extra-packages.nix` and the files under `.config/`.
+3. **Only if you want newer inputs**, run `sudo nix flake update` in `/etc/nixos`.
+4. Apply the changes with the command below.
 
 ```sh
 sudo nixos-rebuild switch --flake /etc/nixos#nixos
 ```
 
-Rebuilding leaves your partitions alone. If you also want to update the pinned
-inputs, run `sudo nix flake update` in `/etc/nixos` before rebuilding.
-
 ## Kernel and performance
 
-**Reboot after changing the kernel or its boot parameters.** Run `uname -r`
-and look for `-cachyos-lto`. Check that `cat /sys/module/zswap/parameters/enabled`
-prints `N` so only zram compresses swap.
-If the new kernel won't boot, pick the previous generation in [Limine](#roll-back-a-change).
+**Reboot after changing the kernel or its boot parameters.** If the new
+kernel won't boot, pick the previous generation in [Limine](#roll-back-a-change).
+
+1. Run `uname -r` and look for `-cachyos-lto`.
+2. Check that `cat /sys/module/zswap/parameters/enabled` prints `N`.
+   Only zram should compress swap.
 
 Both desktops use these [CachyOS settings](https://github.com/CachyOS/CachyOS-Settings).
 
 - [Ananicy](https://github.com/CachyOS/ananicy-rules) adjusts process priorities.
   With native Factorio running, `ps -C factorio -o comm,ni` should show `-5`.
-- `ntsync` is available to compatible Wine and Proton games. Steam keeps its
-  usual compatibility tools.
-- `zramctl` shows how much RAM compressed swap uses. Its capacity matches
-  installed RAM and it allocates space as needed.
+- Compatible Wine and Proton games can use `ntsync`. Steam keeps its usual
+  compatibility tools.
+- Run `zramctl` to see how much RAM compressed swap uses. Its capacity matches
+  installed RAM, and it allocates space as needed.
 - Under sustained memory pressure, `systemd-oomd` can stop apps or services.
   Run `oomctl` to see which groups it monitors.
 - The [disk rules](configuration.nix) limit pending writes on slow drives,
@@ -217,7 +263,7 @@ Both desktops use these [CachyOS settings](https://github.com/CachyOS/CachyOS-Se
 
 ## Power and graphics
 
-Run `system76-power profile` to check the current [power profile](https://github.com/pop-os/system76-power#power-profiles).
+Run `system76-power profile` to see the current [power profile](https://github.com/pop-os/system76-power#power-profiles).
 You can switch profiles without rebooting.
 
 | What you want | Command |
@@ -228,15 +274,18 @@ You can switch profiles without rebooting.
 
 Battery mode can dim the screen and turn off the keyboard backlight.
 
-NixOS sets up [hybrid graphics](https://github.com/pop-os/system76-power#hybrid).
-Intel runs the desktop. To use NVIDIA for one app, run `nvidia-offload blender`,
-replacing `blender` with the app's command. Run `system76-power graphics` to check
-for `hybrid`.
+With [hybrid graphics](https://github.com/pop-os/system76-power#hybrid), Intel
+runs the desktop. Check that `system76-power graphics` prints `hybrid`.
+
+To run Blender on NVIDIA, use `nvidia-offload blender`. For another app,
+replace `blender` with its command.
 
 On [supported laptops](https://download.nvidia.com/XFree86/Linux-x86_64/620.73.04/README/dynamicpowermanagement.html),
-the NVIDIA GPU can sleep when idle. After a rebuild that changes the driver
-settings, reboot once. Close apps using NVIDIA, unplug any displays connected
-to it and wait a few seconds. The command below should print `suspended`.
+the NVIDIA GPU can sleep when idle.
+
+1. If you changed the driver settings, reboot once after rebuilding.
+2. Close apps using NVIDIA and unplug any displays connected to it.
+3. Wait a few seconds, then run the command below. Look for `suspended`.
 
 ```sh
 cat /sys/bus/pci/devices/0000:01:00.0/power/runtime_status
@@ -262,7 +311,7 @@ when a snapshot was due, Snapper takes one at the next boot.
 Hourly cleanup keeps **12 hourly, 7 daily and 4 weekly** snapshots per
 subvolume. A single snapshot can count toward several limits.
 
-After a [rebuild](#rebuild-safely), check the timers and list the snapshots.
+After a [rebuild](#rebuild-safely), check the timers and list both sets of snapshots.
 
 ```sh
 systemctl list-timers 'snapper-*'
@@ -270,25 +319,30 @@ sudo snapper -c root list
 sudo snapper -c home list
 ```
 
-To take the first pair right away, run `sudo systemctl start --wait snapper-timeline.service`.
+To take the first pair now, run `sudo systemctl start --wait snapper-timeline.service`.
 
-**Recover a file** by replacing `42` with the snapshot number from the `home`
-list and `Documents/notes.txt` with the path you need. This copies the file
-under a new name so you can compare versions.
+**Recover a file under a new name**
+
+1. Replace `42` with the snapshot number from the `home` list above.
+2. Replace `Documents/notes.txt` with the path to your file.
+3. Run the edited command. It saves a separate copy so you can compare versions.
 
 ```sh
 sudo cp -ip /home/.snapshots/42/snapshot/konradkon/Documents/notes.txt ~/notes.recovered.txt
 ```
 
 Snapshots stay on the same encrypted drive and don't appear in Limine.
-They can keep deleted files on disk until cleanup. Check free space with
-`sudo btrfs filesystem usage /` and keep an external backup in case the drive fails.
+**Keep an external backup in case the drive fails.** Deleted files can still
+take up space until cleanup. Check free space with `sudo btrfs filesystem usage /`.
 
 ## Disk layout
 
-- The **2 GiB EFI partition** at `/boot` stores Limine, kernels and initrds unencrypted. Check free space with `df -h /boot`.
-- Disko gives **90% of the whole disk** to the LUKS2 partition `cryptroot`, rounded down to the nearest MiB. The initrd unlocks it at boot.
-- The EFI partition, GPT headers and alignment gaps come out of the remaining 10%. Disko leaves the rest unallocated.
+- The **2 GiB EFI partition** at `/boot` stores Limine, kernels and initrds
+  unencrypted. Check free space with `df -h /boot`.
+- Disko assigns **90% of the whole disk** to the LUKS2 partition `cryptroot`,
+  rounded down to the nearest MiB. The initrd unlocks it at boot.
+- The remaining 10% covers the EFI partition, GPT headers and alignment gaps.
+  Disko leaves the rest unallocated.
 
 The four mounted subvolumes share one Zstd-compressed Btrfs filesystem.
 
