@@ -1,7 +1,18 @@
-{ pkgs ? import <nixpkgs> { } }:
+{
+  pkgs ? import <nixpkgs> { },
+}:
 
 with pkgs;
 [
+  # Configuration and data files
+  csvlens
+  deadnix
+  jq
+  kdlfmt
+  nixfmt
+  shellcheck
+  statix
+
   # Python tools from uv
   ansible # ansible-core
   ansible-lint
@@ -60,17 +71,22 @@ with pkgs;
   kubelogin-oidc # int128's kubectl-oidc_login
   nfpm
   # This Nixpkgs revision of NilAway panics in its tests with Go 1.27.
-  (nilaway.overrideAttrs (old: lib.optionalAttrs (old.version == "0-unstable-2025-03-07") {
-    version = "0-unstable-2026-12-29";
-    src = old.src.override {
-      rev = "541f9f7fa02120069334f55882c013ccb794267a";
-      hash = "sha256-wfcsEc94xV/ikj8iz1WQLYg5eKNzYYCBQnPrYVm01/A=";
-    };
-    vendorHash = "sha256-zI8rEKJ6VcVXJ6Oml34cQyM6crkDVYLuaO9FJgWn0Kg=";
-    # Each parallel test loads a separate Go analysis graph.
-    checkFlags = [ "-parallel=1" ];
-    env = old.env // { GOMEMLIMIT = "2GiB"; };
-  }))
+  (nilaway.overrideAttrs (
+    old:
+    lib.optionalAttrs (old.version == "0-unstable-2025-03-07") {
+      version = "0-unstable-2026-12-29";
+      src = old.src.override {
+        rev = "541f9f7fa02120069334f55882c013ccb794267a";
+        hash = "sha256-wfcsEc94xV/ikj8iz1WQLYg5eKNzYYCBQnPrYVm01/A=";
+      };
+      vendorHash = "sha256-zI8rEKJ6VcVXJ6Oml34cQyM6crkDVYLuaO9FJgWn0Kg=";
+      # Each parallel test loads a separate Go analysis graph.
+      checkFlags = [ "-parallel=1" ];
+      env = old.env // {
+        GOMEMLIMIT = "2GiB";
+      };
+    }
+  ))
   nuclei
   protoc-gen-go
   protoc-gen-go-grpc
@@ -102,6 +118,7 @@ with pkgs;
   cargo-sweep
   cargo-tarpaulin
   cargo-update
+  clippy
   code2prompt
   codesnap
   cpx
@@ -125,7 +142,6 @@ with pkgs;
   gws # Google Workspace CLI
   harper # harper-ls
   hayagriva
-  helix # hx
   httm
   hyperfine
   intentrace
@@ -163,6 +179,7 @@ with pkgs;
   ripgrep
   rusti-cal
   rustic
+  rustfmt
   rustscan
   samply
   scooter
