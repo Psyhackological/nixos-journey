@@ -402,7 +402,23 @@ in
     };
 
   services.playerctld.enable = true;
+
+  systemd.user.services.bitwarden = {
+    Unit = {
+      Description = "Bitwarden Desktop and SSH agent";
+      After = [ "graphical-session.target" ];
+      PartOf = [ "graphical-session.target" ];
+    };
+    Service = {
+      ExecStart = "${lib.getExe pkgs.bitwarden-desktop} --autostart";
+      Restart = "on-failure";
+    };
+    Install.WantedBy = [ "graphical-session.target" ];
+  };
+
   home.packages = import ./packages.nix { inherit pkgs; } ++ [
+    pkgs.bitwarden-desktop
+    pkgs.pangolin-cli
     pkgs.pavucontrol
     (import ./extra-packages.nix { inherit pkgs; }).labctl-iximiuz
     pipelight.packages.${pkgs.stdenv.hostPlatform.system}.default

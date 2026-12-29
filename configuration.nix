@@ -127,6 +127,8 @@
       cosmic-greeter.enable = true;
       defaultSession = "cosmic";
     };
+    # Keep GNOME Keyring for desktop secrets. Bitwarden handles SSH.
+    gnome.gcr-ssh-agent.enable = false;
     ringboard.wayland.enable = true;
     printing.enable = true;
     btrfs.autoScrub.enable = true;
@@ -243,7 +245,10 @@
     ];
 
     variables.EDITOR = "hx";
-    sessionVariables.LIBVA_DRIVER_NAME = "iHD";
+    sessionVariables = {
+      LIBVA_DRIVER_NAME = "iHD";
+      SSH_AUTH_SOCK = "$HOME/.bitwarden-ssh-agent.sock";
+    };
 
     # With the NVIDIA driver loaded, system76-power reads this file to detect hybrid mode.
     etc."prime-discrete" =
