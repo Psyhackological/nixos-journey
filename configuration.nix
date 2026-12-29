@@ -282,7 +282,11 @@
 
   fonts = {
     enableDefaultPackages = true;
-    packages = [ pkgs.nerd-fonts.jetbrains-mono ];
+    packages = with pkgs; [
+      lato
+      nerd-fonts.jetbrains-mono
+      stix-two
+    ];
   };
 
   nix = {
