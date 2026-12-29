@@ -212,7 +212,6 @@
       kitty
       mullvad-browser
       mullvad
-      mpv
       tidal-hifi
       blender
       inkscape

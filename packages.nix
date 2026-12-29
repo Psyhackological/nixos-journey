@@ -44,7 +44,6 @@ with pkgs;
   virtualenv
   volatility3
   yamllint
-  yt-dlp
 
   # Go tools
   chezmoi
@@ -96,7 +95,6 @@ with pkgs;
   yq-go # Mike Farah's yq
 
   # Rust tools. NixOS installs ringboard-wayland with its clipboard service.
-  alacritty
   ast-grep # NixOS already uses sg to switch groups.
   atac
   atuin
@@ -125,7 +123,6 @@ with pkgs;
   cyme
   delta # git-delta
   deno
-  difftastic
   dotter
   dua
   dysk
@@ -211,7 +208,6 @@ with pkgs;
   xcp
   xh
   yazi # yazi and ya
-  zellij
   zenith
   zoxide
 

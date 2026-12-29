@@ -136,6 +136,18 @@ terminal before removing old copies. Your shell runs the first match in `PATH`.
 Check your configs for chezmoi 2.x and golangci-lint 2.x. Keep
 `tidal-dl-ng-for-dj` in uv if you use it.
 
+Edit [home.nix](home.nix) to change how these apps work.
+
+- Run `zellij` in Alacritty. Press **Ctrl + G** to pass shortcuts like Helix's
+  **Ctrl + O** through to the editor. Press **Ctrl + G** again to unlock Zellij.
+- Git opens Helix for commit messages and uses Difftastic for diffs.
+  Run `git diff --no-ext-diff` for a plain patch.
+- `yt-dlp` saves downloads to `~/Videos/yt-dlp/<channel>/<title>.<ext>`.
+  Use `yt-dlp -P ~/Downloads URL` to change the folder for one download.
+- mpv starts paused. Press **F5** to speed through silence, **F2** to toggle
+  silence skipping and **q** to quit and save your place. **Shift + S** starts
+  and stops saving every frame to `~/Pictures/mpv/`.
+
 ## Helix
 
 Run `hx .` from the root of this repo or from `/etc/nixos`. The
