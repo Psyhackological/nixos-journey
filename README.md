@@ -1,6 +1,6 @@
 # NixOS Journey
 
-[Install from USB](#1-boot-the-minimal-usb) · [Niri and Waybar](#niri-and-waybar) · [Rebuild](#rebuild-safely) · [Power and graphics](#power-and-graphics) · [Roll back](#roll-back-a-change) · [Snapshots](#btrfs-snapshots) · [Disk layout](#disk-layout)
+[Install from USB](#1-boot-the-minimal-usb) · [Niri and Waybar](#niri-and-waybar) · [Rebuild](#rebuild-safely) · [Performance](#kernel-and-performance) · [Power and graphics](#power-and-graphics) · [Roll back](#roll-back-a-change) · [Snapshots](#btrfs-snapshots) · [Disk layout](#disk-layout)
 
 My System76 laptop has Intel and NVIDIA graphics. This flake sets up NixOS 26.11
 with Limine and encrypted Btrfs. Choose COSMIC or Niri at login.
@@ -13,8 +13,8 @@ with Limine and encrypted Btrfs. Choose COSMIC or Niri at login.
 Plug in the charger and boot the [NixOS minimal x86_64 ISO](https://nixos.org/download/)
 in **UEFI mode** with Secure Boot off.
 
-Allow about 5 minutes for setup. The install takes roughly 30–90 minutes,
-depending on your download speed.
+Allow about 5 minutes for setup. With a prebuilt kernel, the install takes
+roughly 30–90 minutes, depending on your download speed.
 
 ## 2. Get online
 
@@ -35,6 +35,10 @@ Look for `connected` next to your Wi-Fi or Ethernet device before you continue.
 The [installer](install.sh) scans your hardware, evaluates the flake and builds
 the [Disko script](https://github.com/nix-community/disko/blob/master/docs/quickstart.md)
 pinned in the lockfile. **With `--check`, it stops before partitioning.**
+
+Nix may ask about `cache.lantian.pub` and its signing key. Accept both only if
+you trust the [kernel maintainer's binary cache](https://github.com/xddxdd/nix-cachyos-kernel/blob/release/docs/binary-cache.md).
+Declining can add hours to the install while Nix compiles the kernel.
 
 ```sh
 git clone https://github.com/Psyhackological/nixos-journey.git && cd nixos-journey
@@ -130,6 +134,26 @@ sudo nixos-rebuild switch --flake /etc/nixos#nixos
 
 Rebuilding leaves your partitions alone. If you also want to update the pinned
 inputs, run `sudo nix flake update` in `/etc/nixos` before rebuilding.
+
+## Kernel and performance
+
+**Reboot after changing the kernel or its boot parameters.** Run `uname -r`
+and look for `-cachyos-lto`. Check that `cat /sys/module/zswap/parameters/enabled`
+prints `N` so only zram compresses swap.
+If the new kernel won't boot, pick the previous generation in [Limine](#roll-back-a-change).
+
+Both desktops use these [CachyOS settings](https://github.com/CachyOS/CachyOS-Settings).
+
+- [Ananicy](https://github.com/CachyOS/ananicy-rules) adjusts process priorities.
+  With native Factorio running, `ps -C factorio -o comm,ni` should show `-5`.
+- `ntsync` is available to compatible Wine and Proton games. Steam keeps its
+  usual compatibility tools.
+- `zramctl` shows how much RAM compressed swap uses. Its capacity matches
+  installed RAM and it allocates space as needed.
+- Under sustained memory pressure, `systemd-oomd` can stop apps or services.
+  Run `oomctl` to see which groups it monitors.
+- The [disk rules](configuration.nix) limit pending writes on slow drives,
+  especially USB sticks. Always eject them before unplugging.
 
 ## Power and graphics
 

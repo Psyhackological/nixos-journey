@@ -10,6 +10,22 @@
 
   boot = {
     kernelPackages = pkgs.cachyosKernels.linuxPackages-cachyos-latest-lto;
+    kernelModules = [ "ntsync" ];
+
+    # CachyOS enables zswap by default. Let zram handle compression on its own.
+    kernelParams = [ "zswap.enabled=0" ];
+
+    # Keep file data in RAM when idle pages can be compressed in zram.
+    kernel.sysctl = {
+      "vm.swappiness" = 150;
+      "vm.page-cluster" = 0;
+      "vm.vfs_cache_pressure" = 50;
+      "vm.dirty_background_ratio" = 3;
+      "vm.dirty_ratio" = 10;
+    };
+
+    # Only compact memory for huge pages when an application asks for them.
+    kernel.sysfs.kernel.mm.transparent_hugepage.defrag = "madvise";
 
     loader = {
       systemd-boot.enable = false;
@@ -26,6 +42,59 @@
       };
     };
   };
+
+  zramSwap = {
+    enable = true;
+    algorithm = "zstd";
+    memoryPercent = 100;
+    priority = 100;
+  };
+
+  # Monitor apps and background jobs separately from the desktop session.
+  systemd.oomd.enableSystemSlice = true;
+  systemd.slices.system.sliceConfig.ManagedOOMSwap = "kill";
+  systemd.user.slices = lib.genAttrs [ "app" "background" ] (_: {
+    overrideStrategy = "asDropin";
+    sliceConfig = {
+      ManagedOOMSwap = "kill";
+      ManagedOOMMemoryPressure = "kill";
+      ManagedOOMMemoryPressureLimit = "80%";
+    };
+  });
+
+  services.ananicy = {
+    enable = true;
+    package = pkgs.ananicy-cpp;
+    rulesProvider = pkgs.ananicy-rules-cachyos;
+    # Let systemd keep processes in their original scopes for memory accounting.
+    settings = {
+      cgroup_load = false;
+      apply_cgroup = false;
+      cgroup_realtime_workaround = false;
+    };
+  };
+
+  # Apply the smaller USB limit last, even if the drive also matches an earlier rule.
+  services.udev.extraRules =
+    let
+      writebackLimitMiB = size:
+        ''ATTR{bdi/strict_limit}="1", ATTR{bdi/max_bytes}="${toString (size * 1024 * 1024)}"'';
+    in
+    ''
+      ACTION!="add|change", GOTO="cachyos_disk_end"
+      SUBSYSTEM!="block", GOTO="cachyos_disk_end"
+      ENV{DEVTYPE}!="disk", GOTO="cachyos_disk_end"
+
+      KERNEL=="nvme[0-9]*", ATTR{queue/scheduler}="none"
+      KERNEL=="sd[a-z]*|mmcblk[0-9]*", ATTR{queue/rotational}=="0", ATTR{queue/scheduler}="mq-deadline"
+      KERNEL=="sd[a-z]*", ATTR{queue/rotational}=="1", ATTR{queue/scheduler}="bfq"
+
+      ATTR{removable}=="1", ${writebackLimitMiB 256}
+      KERNEL=="sd[a-z]*", ATTR{queue/rotational}=="1", ${writebackLimitMiB 256}
+      KERNEL=="mmcblk[0-9]*", ${writebackLimitMiB 256}
+      ENV{ID_BUS}=="usb", ${writebackLimitMiB 16}
+      LABEL="cachyos_disk_end"
+    '';
 
   networking = {
     hostName = "nixos";
