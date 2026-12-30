@@ -2,7 +2,6 @@
   config,
   lib,
   osConfig,
-  pipelight,
   pkgs,
   ...
 }:
@@ -435,8 +434,8 @@ in
     pkgs.bitwarden-desktop
     pkgs.pangolin-cli
     pkgs.pavucontrol
-    (import ./extra-packages.nix { inherit pkgs; }).labctl-iximiuz
-    pipelight.packages.${pkgs.stdenv.hostPlatform.system}.default
+    (pkgs.callPackage ./labctl.nix { })
+    (pkgs.callPackage ./pipelight.nix { })
   ];
 
   xdg.configFile = {

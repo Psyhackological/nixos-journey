@@ -9,14 +9,6 @@
     home-manager.inputs.nixpkgs.follows = "nixpkgs";
     rust-overlay.url = "github:oxalica/rust-overlay";
     rust-overlay.inputs.nixpkgs.follows = "nixpkgs";
-    pipelight = {
-      url = "github:crocuda/pipelight";
-      inputs = {
-        nixpkgs.follows = "nixpkgs";
-        rust-overlay.inputs.nixpkgs.follows = "nixpkgs";
-        flake-parts.inputs.nixpkgs-lib.follows = "nixpkgs";
-      };
-    };
     disko.url = "github:nix-community/disko/latest";
     disko.inputs.nixpkgs.follows = "nixpkgs";
     # Keep the kernel's own Nixpkgs pin so it matches the prebuilt packages.
@@ -40,7 +32,6 @@
       nixos-hardware,
       home-manager,
       rust-overlay,
-      pipelight,
       disko,
       nix-cachyos-kernel,
       ...
@@ -60,7 +51,6 @@
               nix-cachyos-kernel.overlays.pinned
               rust-overlay.overlays.default
             ];
-            home-manager.extraSpecialArgs = { inherit pipelight; };
           }
           nixos-hardware.nixosModules.system76
           nixos-hardware.nixosModules.common-cpu-intel-cpu-only
