@@ -430,13 +430,7 @@ in
     Install.WantedBy = [ "graphical-session.target" ];
   };
 
-  home.packages = import ./packages.nix { inherit pkgs; } ++ [
-    pkgs.bitwarden-desktop
-    pkgs.pangolin-cli
-    pkgs.pavucontrol
-    (pkgs.callPackage ./labctl.nix { })
-    (pkgs.callPackage ./pipelight.nix { })
-  ];
+  home.packages = import ./packages { inherit pkgs; };
 
   xdg.configFile = {
     "waybar/config.jsonc".source = ./.config/waybar/config.jsonc;

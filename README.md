@@ -137,24 +137,27 @@ and backs up conflicting files with the suffix `.hm-backup`.
 
 ## Personal tools
 
-Edit [packages.nix](packages.nix) to change which Python, Go and Rust tools
-Home Manager installs for `konradkon`. [Rebuild](#rebuild-safely) to apply the changes.
+Edit [packages/default.nix](packages/default.nix) to change the tools and
+desktop apps [Home Manager](home.nix) installs for `konradkon`. To add a local
+package, put its definition in `packages/` and add a `callPackage` entry to
+the list. The [installer](install.sh) copies `packages/*.nix` automatically.
+[Rebuild](#rebuild-safely) to apply the changes.
 
 - To update [Pipelight](https://github.com/crocuda/pipelight), edit the version,
-  commit and source hash in [pipelight.nix](pipelight.nix). Nix reads
-  the crate checksums from that commit's `Cargo.lock`.
+  commit and source hash in [packages/pipelight.nix](packages/pipelight.nix).
+  Nix reads the crate checksums from that commit's `Cargo.lock`.
 - For [`labctl` from iximiuz Labs](https://github.com/iximiuz/labctl), edit the
-  version and hashes in [labctl.nix](labctl.nix).
+  version and hashes in [packages/labctl.nix](packages/labctl.nix).
 - Run `ringboard-egui` to open Ringboard's clipboard history in a Wayland session.
 
-To reuse either package, copy its file next to your Home Manager configuration
-and add the corresponding entry to `home.packages`. Nixpkgs supplies the build
-dependencies through `callPackage`.
+To reuse either package in another configuration, copy its file into a
+`packages/` directory beside `home.nix` and add the corresponding entry to
+`home.packages`. Nixpkgs supplies the build dependencies through `callPackage`.
 
 ```nix
 home.packages = [
-  (pkgs.callPackage ./labctl.nix { })
-  (pkgs.callPackage ./pipelight.nix { })
+  (pkgs.callPackage ./packages/labctl.nix { })
+  (pkgs.callPackage ./packages/pipelight.nix { })
 ];
 ```
 
@@ -257,7 +260,7 @@ Check language servers and debuggers with `hx --health rust` or `hx --health go`
 To check Nix files without editing them, run these commands from the flake root.
 
 ```sh
-nixfmt --check ./*.nix
+nixfmt --check ./*.nix ./packages/*.nix
 statix check .
 deadnix --fail .
 nix flake check --no-build --no-update-lock-file
@@ -272,7 +275,7 @@ Rebuilding applies NixOS and Home Manager changes without touching your partitio
 1. Edit the files in `/etc/nixos`. Leave `hardware-configuration.nix` beside the flake.
    Keep the original values of `system.stateVersion` and `home.stateVersion`.
 2. If you use Git there, track every file the flake reads, including `home.nix`,
-   `packages.nix`, `labctl.nix`, `pipelight.nix` and the files under `.config/`.
+   the Nix files in `packages/` and the files under `.config/` and `.helix/`.
 3. **Only if you want newer inputs**, run `sudo nix flake update` in `/etc/nixos`.
 4. Apply the changes with the command below.
 

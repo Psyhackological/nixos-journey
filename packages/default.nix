@@ -219,4 +219,13 @@ with pkgs;
     "bin/git-wt" = lib.getExe worktrunk;
     "bin/kubelogin" = lib.getExe kubelogin-oidc;
   })
+
+  # Desktop and network tools
+  bitwarden-desktop
+  pangolin-cli
+  pavucontrol
+
+  # Local package definitions
+  (callPackage ./labctl.nix { })
+  (callPackage ./pipelight.nix { })
 ]
