@@ -215,7 +215,7 @@
       mullvad-browser
       mullvad
       tidal-hifi
-      blender
+      pkgsCuda.blender
       inkscape
       gimp
       fastfetch

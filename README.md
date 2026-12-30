@@ -49,9 +49,10 @@ lspci | grep -Ei 'VGA|3D|Display'
 sudo ./install.sh --check
 ```
 
-If Nix asks about `cache.lantian.pub` and its signing key, accept both only
-if you trust the [kernel maintainer's binary cache](https://github.com/xddxdd/nix-cachyos-kernel/blob/release/docs/binary-cache.md).
-Declining can add hours while Nix compiles the kernel.
+If Nix asks about extra caches and signing keys, accept them only if you trust
+the [CachyOS kernel cache](https://github.com/xddxdd/nix-cachyos-kernel/blob/release/docs/binary-cache.md)
+and the [community CUDA cache](https://cache.nixos-cuda.org/). Without them,
+Nix may spend hours compiling the kernel and Blender locally.
 
 A successful check ends with "No partitions changed."
 **Stop if any of these checks fail.**
@@ -277,8 +278,9 @@ Battery mode can dim the screen and turn off the keyboard backlight.
 With [hybrid graphics](https://github.com/pop-os/system76-power#hybrid), Intel
 runs the desktop. Check that `system76-power graphics` prints `hybrid`.
 
-To run Blender on NVIDIA, use `nvidia-offload blender`. For another app,
-replace `blender` with its command.
+Use `nvidia-offload blender` to run Blender's viewport on NVIDIA. For another
+app, replace `blender` with its command. [Cycles rendering](#blender-gpu-rendering)
+has its own device settings.
 
 On [supported laptops](https://download.nvidia.com/XFree86/Linux-x86_64/620.73.04/README/dynamicpowermanagement.html),
 the NVIDIA GPU can sleep when idle.
@@ -290,6 +292,16 @@ the NVIDIA GPU can sleep when idle.
 ```sh
 cat /sys/bus/pci/devices/0000:01:00.0/power/runtime_status
 ```
+
+### Blender GPU rendering
+
+The flake installs `pkgsCuda.blender` with CUDA and OptiX support.
+
+1. Open **Edit → Preferences → System → Cycles Render Devices**.
+   Choose **OptiX** for an RTX card or **CUDA**, then tick your NVIDIA GPU.
+2. For each scene, open **Render Properties**. Set **Render Engine** to
+   **Cycles** and **Device** to **GPU Compute**.
+3. Press **F12** to render. Run `nvtop` in a terminal to check GPU usage.
 
 ## Roll back a change
 
