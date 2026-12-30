@@ -264,6 +264,11 @@ of `NAME`. Look for `mold` in the output.
 
 ### SSH with Bitwarden and Pangolin
 
+[Home Manager](home/ssh.nix) writes `~/.ssh/config` and sets public-key
+authentication for all hosts. Keep private host rules in `~/.ssh/config.local`
+with permissions `0600`. OpenSSH reads that file first, so you can edit it
+without rebuilding. Back it up separately and restore it on each machine.
+
 After a [rebuild](#rebuild-safely), log out and back in. Home Manager starts
 Bitwarden Desktop in the background on both COSMIC and Niri. Leave Bitwarden's
 own startup option off so it launches only once.
@@ -274,9 +279,14 @@ own startup option off so it launches only once.
 4. Add your keys as **SSH key** items in the vault.
 5. Run `ssh-add -l` and check that the fingerprints match your keys.
 
-SSH and Git use `~/.bitwarden-ssh-agent.sock`. Keep per-host rules in
-`~/.ssh/config`. To use one key for a host, set `IdentitiesOnly yes` and
-point `IdentityFile` at that key's public `.pub` file.
+SSH and Git use `~/.bitwarden-ssh-agent.sock`. Run `ssh-add -L` and save
+each matching **public** key line in its own file. Both `github.com` and
+`github-personal` use `~/.ssh/github.pub`. Codeberg uses `~/.ssh/codeberg.pub`.
+Keep the private keys in Bitwarden. For each private host, use
+`IdentitiesOnly yes` and point `IdentityFile` at its matching `.pub` file.
+
+Run `ssh -G github-personal` to check the resolved host, user and key path.
+Test authentication with `ssh -T github-personal` or `ssh -T codeberg.org`.
 
 **Connect to a [Pangolin SSH resource](https://docs.pangolin.net/manage/resources/private/ssh)**
 

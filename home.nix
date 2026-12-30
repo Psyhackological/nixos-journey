@@ -12,6 +12,7 @@
     ./home/python.nix
     ./home/rust.nix
     ./home/shell.nix
+    ./home/ssh.nix
   ];
 
   home.stateVersion = "26.11";
