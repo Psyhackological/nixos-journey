@@ -13,16 +13,15 @@ with pkgs;
   shellcheck
   statix
 
-  # Python tools from uv
+  # Python and related tools. Home Manager configures uv, ty and Ruff.
+  python3
   ansible # ansible-core
   ansible-lint
-  basedpyright
   behave
   changedetection-io
   check-jsonschema
   copier
   httpie
-  isort
   jellyfin-mpv-shim
   marimo
   maturin
@@ -34,14 +33,10 @@ with pkgs;
   pylint
   python3Packages.debugpy
   python3Packages.notebook # jupyter-notebook
-  python3Packages.python-lsp-server # pylsp
   python3Packages.weasyprint
-  ruff # Includes the language server (`ruff server`).
   semgrep
   tidal-dl
   tiddl
-  ty
-  virtualenv
   volatility3
   yamllint
 

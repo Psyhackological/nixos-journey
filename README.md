@@ -8,7 +8,7 @@ My System76 laptop has Intel and NVIDIA graphics. This flake installs NixOS 26.1
 with Limine and encrypted Btrfs. Choose COSMIC or Niri at login.
 
 - [Niri and Waybar](#niri-and-waybar) · [Power and graphics](#power-and-graphics) · [Steam](#steam) · [Kernel and performance](#kernel-and-performance)
-- [Personal tools](#personal-tools) · [Helix](#helix) · [SSH with Bitwarden and Pangolin](#ssh-with-bitwarden-and-pangolin)
+- [Personal tools](#personal-tools) · [Python](#python) · [Rust](#rust-toolchain) · [Helix](#helix) · [SSH with Bitwarden and Pangolin](#ssh-with-bitwarden-and-pangolin)
 - [Roll back a change](#roll-back-a-change) · [Btrfs snapshots](#btrfs-snapshots) · [Disk layout](#disk-layout)
 
 ## 1. Boot the minimal USB
@@ -183,6 +183,40 @@ Edit [home.nix](home.nix) to change these defaults.
   silence skipping and **q** to quit and save your place. **Shift + S** starts
   and stops saving every frame to `~/Pictures/mpv/`.
 
+### Python
+
+[Nix](packages/default.nix) installs Python 3 and debugpy.
+[Home Manager](home/python.nix) configures uv, ty, Ruff and Helix. After a
+[rebuild](#rebuild-safely), open a new terminal and run `type -a python3 uv uvx ty ruff`
+to check for older tools in `~/.local/bin`.
+
+In an existing [uv project](https://docs.astral.sh/uv/guides/projects/), run
+these commands from the project root.
+
+```sh
+uv sync
+hx --health python
+hx .
+```
+
+`uv sync` creates or updates `.venv`. Use `uv add` to change dependencies and
+`uv run` to run project commands. uv looks for Python on `PATH` because
+`python-preference` is set to `only-system`. If a project needs another
+version, enter a Nix shell that provides it before syncing.
+
+- **ty** finds the project's `.venv` automatically. **Ruff** applies safe
+  fixes, sorts imports and formats on save. The default line length is 100.
+  A project's Ruff configuration takes precedence.
+- **Debugging** works from the project root. Toggle a breakpoint with
+  **Space → G → b**, then press **Esc**. Run `:debug-start venv main.py` for
+  `.venv/bin/python` or `:debug-start script main.py` for Nix Python.
+  Replace `main.py` with the script's path. Continue with **Space → G → c**.
+
+For a [Nix-only project](https://nix.dev/guides/recipes/python-environment),
+add `(pkgs.python3.withPackages (ps: [ ps.requests ps.pytest ]))` to the
+development shell's packages and open Helix with `nix develop --command hx .`.
+This supplies the dependencies without a separate `.venv`.
+
 ### Rust toolchain
 
 Home Manager installs the latest stable [Rust toolchain](home.nix)
@@ -260,7 +294,7 @@ Check language servers and debuggers with `hx --health rust` or `hx --health go`
 To check Nix files without editing them, run these commands from the flake root.
 
 ```sh
-nixfmt --check ./*.nix ./gaming/*.nix ./packages/*.nix
+nixfmt --check ./*.nix ./gaming/*.nix ./home/*.nix ./packages/*.nix
 statix check .
 deadnix --fail .
 nix flake check --no-build --no-update-lock-file
@@ -275,7 +309,7 @@ Rebuilding applies NixOS and Home Manager changes without touching your partitio
 1. Edit the files in `/etc/nixos`. Leave `hardware-configuration.nix` beside the flake.
    Keep the original values of `system.stateVersion` and `home.stateVersion`.
 2. If you use Git there, track every file the flake reads, including `home.nix`
-   and the files under `gaming/`, `packages/`, `.config/` and `.helix/`.
+   and the files under `gaming/`, `home/`, `packages/`, `.config/` and `.helix/`.
 3. **Only if you want newer inputs**, run `sudo nix flake update` in `/etc/nixos`.
 4. Apply the changes with the command below.
 
