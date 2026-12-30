@@ -170,24 +170,31 @@ Edit [home.nix](home.nix) to change these defaults.
 
 ### Rust toolchain
 
-Home Manager installs the [Rust tools](packages.nix) from the Nixpkgs
-revision pinned in [flake.lock](flake.lock). [Cargo settings](home.nix)
-in `~/.cargo/config.toml` select [mold](https://github.com/rui314/mold)
-by default for `x86_64-unknown-linux-gnu` builds.
+Home Manager installs the latest stable [Rust toolchain](home.nix)
+available in the [oxalica/rust-overlay](https://github.com/oxalica/rust-overlay)
+revision pinned in [flake.lock](flake.lock). It includes rustc, Cargo, Clippy,
+rustfmt, LLVM tools, Rust sources and Rust Analyzer for Helix.
+You don't need rustup.
+
+[Cargo settings](home.nix) in `~/.cargo/config.toml` select
+[mold](https://github.com/rui314/mold) by default for
+`x86_64-unknown-linux-gnu` builds.
 
 After a [rebuild](#rebuild-safely), open a new terminal and check the tools.
 
 ```sh
-type -a rustc cargo
+type -a rustc cargo rust-analyzer
 rustc --version
 cargo --version
 cargo clippy --version
 cargo fmt --version
+rust-analyzer --version
 mold --version
 ```
 
 If an older installation in `~/.cargo/bin` appears first, check your shell's
-`PATH`. To upgrade Rust, update the flake's Nixpkgs input and rebuild.
+`PATH`. To update Rust independently of Nixpkgs, run
+`sudo nix flake update rust-overlay` in `/etc/nixos` and [rebuild](#rebuild-safely).
 
 To confirm which linker Cargo used, run `cargo build` in a binary crate, then
 run `readelf -p .comment target/debug/NAME` with the binary's name in place

@@ -191,8 +191,14 @@ in
 
     cargo = {
       enable = true;
-      # packages.nix installs Cargo alongside rustc.
-      package = null;
+      # The default profile includes rustc, Cargo, Clippy and rustfmt.
+      package = pkgs.rust-bin.stable.latest.default.override {
+        extensions = [
+          "llvm-tools"
+          "rust-analyzer"
+          "rust-src"
+        ];
+      };
       settings.target.x86_64-unknown-linux-gnu.rustflags = [
         "-C"
         "link-arg=-fuse-ld=mold"
@@ -286,7 +292,6 @@ in
         bash-language-server
         lldb
         nixd
-        rust-analyzer
         vscode-langservers-extracted
         yaml-language-server
       ];

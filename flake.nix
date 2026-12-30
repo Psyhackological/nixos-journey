@@ -7,6 +7,8 @@
     nixos-hardware.inputs.nixpkgs.follows = "nixpkgs";
     home-manager.url = "github:nix-community/home-manager/release-26.11";
     home-manager.inputs.nixpkgs.follows = "nixpkgs";
+    rust-overlay.url = "github:oxalica/rust-overlay";
+    rust-overlay.inputs.nixpkgs.follows = "nixpkgs";
     pipelight = {
       url = "github:crocuda/pipelight";
       inputs = {
@@ -37,6 +39,7 @@
       nixpkgs,
       nixos-hardware,
       home-manager,
+      rust-overlay,
       pipelight,
       disko,
       nix-cachyos-kernel,
@@ -53,7 +56,10 @@
 
         modules = [
           {
-            nixpkgs.overlays = [ nix-cachyos-kernel.overlays.pinned ];
+            nixpkgs.overlays = [
+              nix-cachyos-kernel.overlays.pinned
+              rust-overlay.overlays.default
+            ];
             home-manager.extraSpecialArgs = { inherit pipelight; };
           }
           nixos-hardware.nixosModules.system76

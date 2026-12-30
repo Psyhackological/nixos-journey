@@ -94,11 +94,7 @@ with pkgs;
   sqlc
   yq-go # Mike Farah's yq
 
-  # Rust toolchain
-  rustc
-  cargo
-  clippy
-  rustfmt
+  # Native build tools for the Rust toolchain in home.nix
   gcc # Provides cc for linking Rust binaries.
   mold
   pkg-config
