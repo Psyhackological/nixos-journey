@@ -5,24 +5,14 @@
   pkgs,
   ...
 }:
-let
-  nord = {
-    background = "#2e3440";
-    foreground = "#d8dee9";
-    normal = {
-      black = "#3b4252";
-      red = "#bf616a";
-      green = "#a3be8c";
-      yellow = "#ebcb8b";
-      blue = "#81a1c1";
-      magenta = "#b48ead";
-      cyan = "#88c0d0";
-      white = "#e5e9f0";
-    };
-  };
-in
+
 {
-  imports = [ ./home/python.nix ];
+  imports = [
+    ./home/helix.nix
+    ./home/python.nix
+    ./home/rust.nix
+    ./home/shell.nix
+  ];
 
   home.stateVersion = "26.11";
 
@@ -48,119 +38,6 @@ in
     swaylock.enable = true;
     # Niri starts Waybar. Keep it out of the COSMIC session.
     waybar.enable = true;
-
-    alacritty = {
-      enable = true;
-      settings = {
-        env.TERM = "xterm-256color";
-        window = {
-          padding = {
-            x = 2;
-            y = 2;
-          };
-          dynamic_padding = true;
-          decorations = "Full";
-          startup_mode = "Maximized";
-        };
-        font = {
-          normal.family = "JetBrainsMono Nerd Font";
-          size = 13;
-          offset.y = 2;
-        };
-        colors = {
-          primary = {
-            inherit (nord) background foreground;
-            dim_foreground = "#a5abb6";
-          };
-          inherit (nord) normal;
-          bright = nord.normal // {
-            black = "#4c566a";
-            cyan = "#8fbcbb";
-            white = "#eceff4";
-          };
-          dim = {
-            black = "#373e4d";
-            red = "#94545d";
-            green = "#809575";
-            yellow = "#b29e75";
-            blue = "#68809a";
-            magenta = "#8c738c";
-            cyan = "#6d96a5";
-            white = "#aeb3bb";
-          };
-          cursor = {
-            cursor = nord.foreground;
-            text = nord.background;
-          };
-          vi_mode_cursor = {
-            cursor = nord.foreground;
-            text = nord.background;
-          };
-          footer_bar = { inherit (nord) background foreground; };
-          selection = {
-            background = "#4c566a";
-            text = "CellForeground";
-          };
-          search = {
-            matches = {
-              background = nord.normal.cyan;
-              foreground = "CellBackground";
-            };
-            focused_match = {
-              background = nord.normal.green;
-              foreground = nord.background;
-            };
-          };
-          hints = {
-            start = {
-              background = nord.normal.yellow;
-              foreground = nord.background;
-            };
-            end = {
-              background = nord.foreground;
-              foreground = nord.background;
-            };
-          };
-        };
-        cursor = {
-          blink_interval = 500;
-          style = {
-            shape = "Beam";
-            blinking = "On";
-          };
-        };
-        selection.save_to_clipboard = true;
-        keyboard.bindings = [
-          {
-            key = "N";
-            mods = "Control|Shift";
-            action = "CreateNewWindow";
-          }
-        ];
-        mouse.bindings = [
-          {
-            mouse = "Right";
-            mods = "Control";
-            action = "Paste";
-          }
-        ];
-      };
-    };
-
-    zellij = {
-      enable = true;
-      settings = {
-        keybinds._props.preset = "default";
-        default_layout = "default";
-        simplified_ui = true;
-        theme = "nord";
-        themes.nord = nord.normal // {
-          fg = nord.foreground;
-          bg = nord.background;
-          orange = "#d08770";
-        };
-      };
-    };
 
     git = {
       enable = true;
@@ -188,22 +65,6 @@ in
     difftastic = {
       enable = true;
       git.enable = true;
-    };
-
-    cargo = {
-      enable = true;
-      # The default profile includes rustc, Cargo, Clippy and rustfmt.
-      package = pkgs.rust-bin.stable.latest.default.override {
-        extensions = [
-          "llvm-tools"
-          "rust-analyzer"
-          "rust-src"
-        ];
-      };
-      settings.target.x86_64-unknown-linux-gnu.rustflags = [
-        "-C"
-        "link-arg=-fuse-ld=mold"
-      ];
     };
 
     yt-dlp = {
@@ -282,117 +143,6 @@ in
         "-" = "add audio-delay -0.01";
         "Shift+s" = "screenshot each-frame";
         F5 = ''apply-profile skipsilence-smooth; script-message-to skipsilence enable no-osd; show-text "skipsilence profile: smooth"'';
-      };
-    };
-
-    helix = {
-      enable = true;
-      defaultEditor = true;
-      extraPackages = with pkgs; [
-        ansible-language-server
-        bash-language-server
-        lldb
-        nixd
-        vscode-langservers-extracted
-        yaml-language-server
-      ];
-
-      settings = {
-        theme = "curzon";
-        editor = {
-          line-number = "relative";
-          mouse = false;
-          file-picker.hidden = false;
-          indent-guides.render = true;
-          lsp.display-inlay-hints = true;
-          inline-diagnostics.cursor-line = "warning";
-          cursor-shape = {
-            insert = "bar";
-            normal = "block";
-            select = "underline";
-          };
-        };
-        keys.normal = {
-          C-o = ":open ~/.config/helix/config.toml";
-          "0" = "goto_line_start";
-        };
-      };
-
-      languages = {
-        language-server = {
-          rust-analyzer.config.check.command = "clippy";
-          tinymist.config.formatterMode = "typstyle";
-          yaml-language-server.config.yaml = {
-            format.enable = true;
-            schemaStore.enable = true;
-            validate = true;
-          };
-          ansible-language-server.required-root-patterns = [
-            "ansible.cfg"
-            "playbooks"
-            "roles"
-            "inventory"
-            "inventories"
-          ];
-        };
-        language = [
-          {
-            name = "go";
-            auto-format = true;
-            formatter = {
-              command = lib.getExe (
-                pkgs.writeShellApplication {
-                  name = "helix-go-format";
-                  runtimeInputs = [
-                    pkgs.gotools
-                    pkgs.gofumpt
-                  ];
-                  text = ''goimports -srcdir "$1" | gofumpt'';
-                }
-              );
-              args = [ "%{buffer_name}" ];
-            };
-          }
-          {
-            name = "nix";
-            language-servers = [ "nixd" ];
-            auto-format = true;
-            formatter.command = "nixfmt";
-          }
-          {
-            name = "toml";
-            language-servers = [ "taplo" ];
-            # Taplo skips standalone files when Helix sends no workspace root.
-            roots = [ "." ];
-            auto-format = true;
-          }
-          {
-            name = "yaml";
-            auto-format = true;
-          }
-          {
-            name = "bash";
-            auto-format = true;
-            formatter = {
-              command = "shfmt";
-              args = [
-                "-i"
-                "2"
-                "-ci"
-              ];
-            };
-          }
-          {
-            name = "typst";
-            language-servers = [ "tinymist" ];
-            auto-format = true;
-          }
-          {
-            name = "kdl";
-            # Keep Niri's comments and keybinding alignment intact on save.
-            auto-format = false;
-          }
-        ];
       };
     };
   };

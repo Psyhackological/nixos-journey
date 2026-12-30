@@ -8,7 +8,7 @@ My System76 laptop has Intel and NVIDIA graphics. This flake installs NixOS 26.1
 with Limine and encrypted Btrfs. Choose COSMIC or Niri at login.
 
 - [Niri and Waybar](#niri-and-waybar) · [Power and graphics](#power-and-graphics) · [Steam](#steam) · [Kernel and performance](#kernel-and-performance)
-- [Personal tools](#personal-tools) · [Python](#python) · [Rust](#rust-toolchain) · [Helix](#helix) · [SSH with Bitwarden and Pangolin](#ssh-with-bitwarden-and-pangolin)
+- [Personal tools](#personal-tools) · [Fish](#fish) · [Python](#python) · [Rust](#rust-toolchain) · [Helix](#helix) · [SSH with Bitwarden and Pangolin](#ssh-with-bitwarden-and-pangolin)
 - [Roll back a change](#roll-back-a-change) · [Btrfs snapshots](#btrfs-snapshots) · [Disk layout](#disk-layout)
 
 ## 1. Boot the minimal USB
@@ -173,8 +173,6 @@ home.packages = [
 
 Edit [home.nix](home.nix) to change these defaults.
 
-- Run `zellij` in Alacritty. Press **Ctrl + G** to pass shortcuts like **Ctrl + O**
-  through to Helix. Press **Ctrl + G** again to unlock Zellij.
 - Git opens Helix for commit messages and uses Difftastic for diffs.
   Run `git diff --no-ext-diff` for a plain patch.
 - `yt-dlp` saves files to `~/Videos/yt-dlp/<channel>/<title>.<ext>`.
@@ -182,6 +180,21 @@ Edit [home.nix](home.nix) to change these defaults.
 - mpv starts paused. Press **F5** to speed through silence, **F2** to toggle
   silence skipping and **q** to quit and save your place. **Shift + S** starts
   and stops saving every frame to `~/Pictures/mpv/`.
+
+### Fish
+
+Edit [home/shell.nix](home/shell.nix) to configure Fish, Alacritty and Zellij.
+After a [rebuild](#rebuild-safely), open a new terminal. Each interactive Fish
+terminal starts a fresh Zellij session with a Starship prompt.
+
+- Press **Tab** to complete commands and arguments. Carapace adds completions
+  for supported tools.
+- Press **Ctrl + R** to search Atuin history across directories with fuzzy
+  matching. **Up Arrow** keeps Fish's usual history navigation.
+- Zoxide learns the directories you visit. Use `z journey` to jump back to
+  this repo or `zi` to choose a directory with fzf.
+- Press **Ctrl + G** to pass shortcuts like **Ctrl + O** through to Helix.
+  Press **Ctrl + G** again to unlock Zellij.
 
 ### Python
 
@@ -219,13 +232,13 @@ This supplies the dependencies without a separate `.venv`.
 
 ### Rust toolchain
 
-Home Manager installs the latest stable [Rust toolchain](home.nix)
+Home Manager installs the latest stable [Rust toolchain](home/rust.nix)
 available in the [oxalica/rust-overlay](https://github.com/oxalica/rust-overlay)
 revision pinned in [flake.lock](flake.lock). It includes rustc, Cargo, Clippy,
 rustfmt, LLVM tools, Rust sources and Rust Analyzer for Helix.
 You don't need rustup.
 
-[Cargo settings](home.nix) in `~/.cargo/config.toml` select
+[Cargo settings](home/rust.nix) in `~/.cargo/config.toml` select
 [mold](https://github.com/rui314/mold) by default for
 `x86_64-unknown-linux-gnu` builds.
 
@@ -277,8 +290,11 @@ Run `hx .` from the root of this repo or from `/etc/nixos`. The
 [project settings](.helix/languages.toml) let `nixd` complete NixOS and
 Home Manager options from this flake.
 
-Press **Ctrl + O** to inspect the read-only Helix config. To change it,
-edit [home.nix](home.nix) and [rebuild](#rebuild-safely).
+Press **Ctrl + O** to inspect the read-only Helix config. Edit
+[home/helix.nix](home/helix.nix) for editor settings, keybindings and most
+languages, including Go and Bash. [Python](home/python.nix) and
+[Rust](home/rust.nix) each configure their own language servers.
+[Rebuild](#rebuild-safely) to apply changes.
 
 Open Helix inside the project's development shell when it provides native
 libraries or a specific compiler. Otherwise, the [Rust toolchain](#rust-toolchain)
@@ -308,14 +324,20 @@ Rebuilding applies NixOS and Home Manager changes without touching your partitio
 
 1. Edit the files in `/etc/nixos`. Leave `hardware-configuration.nix` beside the flake.
    Keep the original values of `system.stateVersion` and `home.stateVersion`.
-2. If you use Git there, track every file the flake reads, including `home.nix`
-   and the files under `gaming/`, `home/`, `packages/`, `.config/` and `.helix/`.
+2. Keep [home.nix](home.nix) and the [home/](home/) directory together when
+   copying changes. If you use Git in `/etc/nixos`, track every file the flake
+   reads, including files under `gaming/`, `home/`, `packages/`, `.config/` and `.helix/`.
 3. **Only if you want newer inputs**, run `sudo nix flake update` in `/etc/nixos`.
 4. Apply the changes with the command below.
 
 ```sh
 sudo nixos-rebuild switch --flake /etc/nixos#nixos
 ```
+
+If Nix reports a missing file such as `home/python.nix`, check the directory
+you passed to `--flake`. Restore the missing module from the same revision as
+`home.nix`. If the file exists but Git lists it as untracked, run
+`git add -- home/python.nix` there and retry the rebuild.
 
 ## Kernel and performance
 

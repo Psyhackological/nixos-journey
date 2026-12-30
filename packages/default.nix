@@ -89,7 +89,7 @@ with pkgs;
   sqlc
   yq-go # Mike Farah's yq
 
-  # Native build tools for the Rust toolchain in home.nix
+  # Native build tools for the Rust toolchain in home/rust.nix
   gcc # Provides cc for linking Rust binaries.
   mold
   pkg-config
@@ -97,7 +97,6 @@ with pkgs;
   # Rust tools. NixOS installs ringboard-wayland with its clipboard service.
   ast-grep # NixOS already uses sg to switch groups.
   atac
-  atuin
   bacon
   bat
   bottom # btm
@@ -184,7 +183,6 @@ with pkgs;
   silicon
   skim # sk
   sqlx-cli
-  starship
   starship-jj
   tabiew # tw
   taplo
@@ -207,7 +205,6 @@ with pkgs;
   xh
   yazi # yazi and ya
   zenith
-  zoxide
 
   # Keep the command names used by Git and existing kubeconfigs.
   (linkFarm "tool-aliases" {
