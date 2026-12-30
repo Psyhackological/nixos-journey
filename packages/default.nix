@@ -217,6 +217,11 @@ with pkgs;
   pangolin-cli
   pavucontrol
 
+  # Virtual machines
+  quickemu # Includes quickget and quickreport.
+  quickgui
+  virt-viewer # Includes remote-viewer for Quickemu's SPICE display.
+
   # Local package definitions
   (callPackage ./labctl.nix { })
   (callPackage ./pipelight.nix { })

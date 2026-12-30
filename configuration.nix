@@ -16,7 +16,10 @@
 
   boot = {
     kernelPackages = pkgs.cachyosKernels.linuxPackages-cachyos-latest-lto;
-    kernelModules = [ "ntsync" ];
+    kernelModules = [
+      "kvm-intel"
+      "ntsync"
+    ];
 
     # CachyOS enables zswap by default. Let zram handle compression on its own.
     kernelParams = [ "zswap.enabled=0" ];
@@ -69,10 +72,13 @@
       };
     });
 
-    # Snapper needs a .snapshots subvolume inside each subvolume it tracks.
     tmpfiles.rules = [
+      # Snapper needs a .snapshots subvolume inside each subvolume it tracks.
       "v /.snapshots 0700 root root -"
       "v /home/.snapshots 0700 root root -"
+
+      # Autostart libvirt's NAT network, equivalent to `virsh net-autostart default`.
+      "L /var/lib/libvirt/qemu/networks/autostart/default.xml - - - - ../default.xml"
     ];
   };
 
@@ -170,6 +176,17 @@
     networkmanager.enable = true;
   };
 
+  virtualisation.libvirtd = {
+    enable = true;
+    qemu = {
+      # Reuse the same QEMU build as Quickemu.
+      package = pkgs.qemu.override { smbdSupport = true; };
+      runAsRoot = false;
+      swtpm.enable = true;
+      vhostUserPackages = [ pkgs.virtiofsd ];
+    };
+  };
+
   time.timeZone = "Europe/Warsaw";
   console.keyMap = "pl2";
 
@@ -202,6 +219,8 @@
       "networkmanager"
       "wheel"
       "input"
+      "kvm"
+      "libvirtd"
     ];
     shell = pkgs.fish;
 
@@ -247,6 +266,7 @@
     variables.EDITOR = "hx";
     sessionVariables = {
       LIBVA_DRIVER_NAME = "iHD";
+      LIBVIRT_DEFAULT_URI = "qemu:///system";
       SSH_AUTH_SOCK = "$HOME/.bitwarden-ssh-agent.sock";
     };
 
@@ -261,6 +281,7 @@
 
   programs = {
     fish.enable = true;
+    virt-manager.enable = true;
 
     niri = {
       enable = true;

@@ -7,7 +7,7 @@
 My System76 laptop has Intel and NVIDIA graphics. This flake installs NixOS 26.11
 with Limine and encrypted Btrfs. Choose COSMIC or Niri at login.
 
-- [Niri and Waybar](#niri-and-waybar) · [Power and graphics](#power-and-graphics) · [Steam](#steam) · [Kernel and performance](#kernel-and-performance)
+- [Niri and Waybar](#niri-and-waybar) · [Power and graphics](#power-and-graphics) · [Steam](#steam) · [Virtual machines](#virtual-machines) · [Kernel and performance](#kernel-and-performance)
 - [Personal tools](#personal-tools) · [Fish](#fish) · [Python](#python) · [Rust](#rust-toolchain) · [Helix](#helix) · [SSH with Bitwarden and Pangolin](#ssh-with-bitwarden-and-pangolin)
 - [Roll back a change](#roll-back-a-change) · [Btrfs snapshots](#btrfs-snapshots) · [Disk layout](#disk-layout)
 
@@ -388,6 +388,47 @@ backs up each existing file it changes once, adding `.nixos-steam.bak` to its na
   may follow Steam's language. For an exception, add a line inside
   `programs.steam.client`, such as `games."620".language = "polish";` for Portal 2.
   Some games have their own language menu.
+
+## Virtual machines
+
+[Rebuild](#rebuild-safely) and reboot once to load Intel KVM and pick up the
+`kvm` and `libvirtd` groups. If `/dev/kvm` is missing, check that Intel VT-x
+is enabled in the firmware.
+
+**[Virtual Machine Manager](https://virt-manager.org/)** and `virsh` use the
+system libvirt connection. Run these checks as `konradkon`. Look for
+`qemu:///system` and an active `default` NAT network with autostart enabled.
+
+```sh
+virsh uri
+virsh net-info default
+virsh list --all
+```
+
+Open `virt-manager` to create a VM. Libvirt runs QEMU as `qemu-libvirtd`.
+Use the system storage pool for disks and installation media. UEFI firmware,
+an emulated TPM and VirtioFS are available.
+
+**[Quickemu](https://github.com/quickemu-project/quickemu)** uses the same
+QEMU/KVM build directly. Manage its VMs in [Quickgui](https://github.com/quickemu-project/quickgui)
+or run these commands in a directory with room for the VM.
+
+```sh
+quickget ubuntu 24.04
+quickemu --vm ubuntu-24.04.conf --display spice --viewer remote-viewer
+```
+
+Quickemu uses its own networking by default. To put a VM on libvirt's
+`default` NAT network, add this line to its `.conf` file while it is off.
+
+```sh
+network="virbr0,helper=/run/wrappers/bin/qemu-bridge-helper"
+```
+
+Quickemu VMs do not appear in `virsh` or virt-manager automatically. To move
+a guest, shut it down, copy its disk into the libvirt storage pool and choose
+**Import existing disk image** in virt-manager. Match the original BIOS or
+UEFI mode. A disk copy alone excludes firmware variables and TPM state.
 
 ## Power and graphics
 
