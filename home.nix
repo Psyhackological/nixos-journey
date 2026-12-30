@@ -189,6 +189,16 @@ in
       git.enable = true;
     };
 
+    cargo = {
+      enable = true;
+      # packages.nix installs Cargo alongside rustc.
+      package = null;
+      settings.target.x86_64-unknown-linux-gnu.rustflags = [
+        "-C"
+        "link-arg=-fuse-ld=mold"
+      ];
+    };
+
     yt-dlp = {
       enable = true;
       settings = {

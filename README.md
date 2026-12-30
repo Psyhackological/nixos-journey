@@ -168,6 +168,31 @@ Edit [home.nix](home.nix) to change these defaults.
   silence skipping and **q** to quit and save your place. **Shift + S** starts
   and stops saving every frame to `~/Pictures/mpv/`.
 
+### Rust toolchain
+
+Home Manager installs the [Rust tools](packages.nix) from the Nixpkgs
+revision pinned in [flake.lock](flake.lock). [Cargo settings](home.nix)
+in `~/.cargo/config.toml` select [mold](https://github.com/rui314/mold)
+by default for `x86_64-unknown-linux-gnu` builds.
+
+After a [rebuild](#rebuild-safely), open a new terminal and check the tools.
+
+```sh
+type -a rustc cargo
+rustc --version
+cargo --version
+cargo clippy --version
+cargo fmt --version
+mold --version
+```
+
+If an older installation in `~/.cargo/bin` appears first, check your shell's
+`PATH`. To upgrade Rust, update the flake's Nixpkgs input and rebuild.
+
+To confirm which linker Cargo used, run `cargo build` in a binary crate, then
+run `readelf -p .comment target/debug/NAME` with the binary's name in place
+of `NAME`. Look for `mold` in the output.
+
 ### SSH with Bitwarden and Pangolin
 
 After a [rebuild](#rebuild-safely), log out and back in. Home Manager starts
@@ -199,13 +224,9 @@ Home Manager options from this flake.
 Press **Ctrl + O** to inspect the read-only Helix config. To change it,
 edit [home.nix](home.nix) and [rebuild](#rebuild-safely).
 
-For Go and Rust, open Helix inside the project's development shell so it can
-find the compilers and run commands like `cargo asm`. If the project has no
-shell, run this from its root.
-
-```sh
-nix shell nixpkgs#go nixpkgs#cargo nixpkgs#rustc nixpkgs#gcc --command hx .
-```
+Open Helix inside the project's development shell when it provides native
+libraries or a specific compiler. Otherwise, the [Rust toolchain](#rust-toolchain)
+is ready for `hx .` after a rebuild. For Go, run `nix shell nixpkgs#go --command hx .`.
 
 - Saving a Go file fixes imports with `goimports` and formats it with `gofumpt`.
 - Rust Analyzer runs Clippy. Tinymist formats Typst files with Typstyle.

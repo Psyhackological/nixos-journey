@@ -94,6 +94,15 @@ with pkgs;
   sqlc
   yq-go # Mike Farah's yq
 
+  # Rust toolchain
+  rustc
+  cargo
+  clippy
+  rustfmt
+  gcc # Provides cc for linking Rust binaries.
+  mold
+  pkg-config
+
   # Rust tools. NixOS installs ringboard-wayland with its clipboard service.
   ast-grep # NixOS already uses sg to switch groups.
   atac
@@ -116,7 +125,6 @@ with pkgs;
   cargo-sweep
   cargo-tarpaulin
   cargo-update
-  clippy
   code2prompt
   codesnap
   cpx
@@ -176,7 +184,6 @@ with pkgs;
   ripgrep
   rusti-cal
   rustic
-  rustfmt
   rustscan
   samply
   scooter
