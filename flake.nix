@@ -7,6 +7,8 @@
     nixos-hardware.inputs.nixpkgs.follows = "nixpkgs";
     home-manager.url = "github:nix-community/home-manager/release-26.11";
     home-manager.inputs.nixpkgs.follows = "nixpkgs";
+    nixos-steam.url = "github:parzivale/nixos-steam";
+    nixos-steam.inputs.nixpkgs.follows = "nixpkgs";
     rust-overlay.url = "github:oxalica/rust-overlay";
     rust-overlay.inputs.nixpkgs.follows = "nixpkgs";
     disko.url = "github:nix-community/disko/latest";
@@ -31,6 +33,7 @@
       nixpkgs,
       nixos-hardware,
       home-manager,
+      nixos-steam,
       rust-overlay,
       disko,
       nix-cachyos-kernel,
@@ -56,8 +59,10 @@
           nixos-hardware.nixosModules.common-cpu-intel-cpu-only
           disko.nixosModules.disko
           home-manager.nixosModules.home-manager
+          nixos-steam.nixosModules.default
           ./disko.nix
           ./configuration.nix
+          ./gaming/steam.nix
         ];
       };
     };

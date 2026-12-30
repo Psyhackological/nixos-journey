@@ -26,7 +26,7 @@ extra-experimental-features = nix-command flakes"
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
 cp --parents flake.nix flake.lock configuration.nix disko.nix home.nix \
-  packages/*.nix .helix/languages.toml \
+  gaming/*.nix packages/*.nix .helix/languages.toml \
   .config/niri/config.kdl .config/waybar/config.jsonc .config/waybar/power_menu.xml "$work/"
 nixos-generate-config --show-hardware-config --no-filesystems >"$work/hardware-configuration.nix"
 config="path:$work#nixosConfigurations.nixos.config"

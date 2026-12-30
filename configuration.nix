@@ -271,13 +271,6 @@
       enable = true;
       lfs.enable = true;
     };
-
-    steam = {
-      enable = true;
-      remotePlay.openFirewall = false;
-      dedicatedServer.openFirewall = true;
-      localNetworkGameTransfers.openFirewall = true;
-    };
   };
 
   fonts = {

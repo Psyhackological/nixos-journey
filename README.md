@@ -7,7 +7,7 @@
 My System76 laptop has Intel and NVIDIA graphics. This flake installs NixOS 26.11
 with Limine and encrypted Btrfs. Choose COSMIC or Niri at login.
 
-- [Niri and Waybar](#niri-and-waybar) · [Power and graphics](#power-and-graphics) · [Kernel and performance](#kernel-and-performance)
+- [Niri and Waybar](#niri-and-waybar) · [Power and graphics](#power-and-graphics) · [Steam](#steam) · [Kernel and performance](#kernel-and-performance)
 - [Personal tools](#personal-tools) · [Helix](#helix) · [SSH with Bitwarden and Pangolin](#ssh-with-bitwarden-and-pangolin)
 - [Roll back a change](#roll-back-a-change) · [Btrfs snapshots](#btrfs-snapshots) · [Disk layout](#disk-layout)
 
@@ -260,7 +260,7 @@ Check language servers and debuggers with `hx --health rust` or `hx --health go`
 To check Nix files without editing them, run these commands from the flake root.
 
 ```sh
-nixfmt --check ./*.nix ./packages/*.nix
+nixfmt --check ./*.nix ./gaming/*.nix ./packages/*.nix
 statix check .
 deadnix --fail .
 nix flake check --no-build --no-update-lock-file
@@ -274,8 +274,8 @@ Rebuilding applies NixOS and Home Manager changes without touching your partitio
 
 1. Edit the files in `/etc/nixos`. Leave `hardware-configuration.nix` beside the flake.
    Keep the original values of `system.stateVersion` and `home.stateVersion`.
-2. If you use Git there, track every file the flake reads, including `home.nix`,
-   the Nix files in `packages/` and the files under `.config/` and `.helix/`.
+2. If you use Git there, track every file the flake reads, including `home.nix`
+   and the files under `gaming/`, `packages/`, `.config/` and `.helix/`.
 3. **Only if you want newer inputs**, run `sudo nix flake update` in `/etc/nixos`.
 4. Apply the changes with the command below.
 
@@ -296,14 +296,32 @@ Both desktops use these [CachyOS settings](https://github.com/CachyOS/CachyOS-Se
 
 - [Ananicy](https://github.com/CachyOS/ananicy-rules) adjusts process priorities.
   With native Factorio running, `ps -C factorio -o comm,ni` should show `-5`.
-- Compatible Wine and Proton games can use `ntsync`. Steam keeps its usual
-  compatibility tools.
+- Compatible Wine and Proton games can use `ntsync`.
 - Run `zramctl` to see how much RAM compressed swap uses. Its capacity matches
   installed RAM, and it allocates space as needed.
 - Under sustained memory pressure, `systemd-oomd` can stop apps or services.
   Run `oomctl` to see which groups it monitors.
 - The [disk rules](configuration.nix) limit pending writes on slow drives,
   especially USB sticks. Always eject them before unplugging.
+
+## Steam
+
+Edit [gaming/steam.nix](gaming/steam.nix), [rebuild](#rebuild-safely), then
+fully exit Steam and reopen it. The [nixos-steam module](https://github.com/parzivale/nixos-steam)
+backs up each existing file it changes once, adding `.nixos-steam.bak` to its name.
+
+- **GE-Proton** is the Steam Play default. Check Steam's compatibility settings.
+  Native Linux builds and game-specific compatibility choices still take precedence.
+  Nixpkgs supplies GE-Proton, so no separate download through ProtonUp is needed.
+- **NVIDIA** offload applies to native and Proton games through
+  `STEAM_GAME_LAUNCH_SHELL`. Start Steam normally. The client can stay on Intel,
+  and existing launch options still work. Run `nvidia-smi` while playing to check
+  which processes use the NVIDIA GPU.
+- **Steam stays in English.** Games get a Polish locale and gettext tries
+  Polish, then English (`LANGUAGE=pl:en`). [Steamworks games](https://partner.steamgames.com/doc/api/ISteamApps#GetCurrentGameLanguage)
+  may follow Steam's language. For an exception, add a line inside
+  `programs.steam.client`, such as `games."620".language = "polish";` for Portal 2.
+  Some games have their own language menu.
 
 ## Power and graphics
 
